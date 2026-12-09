@@ -1,0 +1,21 @@
+{
+    "clouds":  {
+                   "bufferScale":  0.33,
+                   "steps":  48,
+                   "cloudEvery":  2,
+                   "glow":  true,
+                   "keyframeSeconds":  4.5,
+                   "slicesPerFrame":  4,
+                   "seed":  7,
+                   "speed":  1,
+                   "drift":  1,
+                   "boil":  1,
+                   "wander":  1,
+                   "pulse":  1,
+                   "beams":  1,
+                   "cloudHeight":  0.3,
+                   "back":  0.6,
+                   "shadow":  0.4,
+                   "sunX":  0.52
+               }
+}

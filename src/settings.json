@@ -3,7 +3,7 @@
     "lens": 67,
     "cameraHeight": 100,
     "maxPixelRatio": 2,
-    "parallaxStrength": 2,
+    "parallaxStrength": 0.8,
     "parallaxSmoothing": 3
   },
   "scroll": {
@@ -19,7 +19,7 @@
     "scaleDuration": 1,
     "revealDuration": 2.5,
     "shader": {
-      "edgeColor": "#ffb852",
+      "edgeColor": "#ffd278",
       "edgeIntensity": 1.6,
       "edgeWidth": 0.07,
       "edgeSoftness": 0.04,
@@ -28,46 +28,22 @@
       "noiseStrength": 0.3
     }
   },
-  "clouds": {
-    "bufferScale": 0.33,
-    "steps": 48,
-    "cloudEvery": 2,
-    "glow": true,
-    "keyframeSeconds": 4.5,
-    "slicesPerFrame": 4,
-    "seed": 7,
-    "speed": 1,
-    "drift": 1,
-    "boil": 1,
-    "wander": 1,
-    "pulse": 1,
-    "beams": 1,
-    "cloudHeight": 0.3,
-    "back": 0.6,
-    "shadow": 0.4,
-    "sunX": 0.52
-  },
-  "test": {
-    "background": "#DBCFBC",
-    "coreColor": "#FEFFEF",
-    "edgeColor": "#F2D2A1",
-    "falloff": 3,
-    "glowIntensity": 1.5,
-    "bloomStrength": 1,
-    "bloomRadius": 0.5,
-    "bloomThreshold": 0.8
-  },
   "transition": {
     "duration": 0.4,
     "ease": "easeInOut"
   },
   "halo": {
-    "matcap": "gold0",
+    "material": "matcap",
+    "glassReflection": 2.39,
+    "metalness": 0.32,
+    "frost": 0.52,
+    "samplePage": true,
+    "refractionScale": 1,
     "color": "#ffffff",
     "radius": 24,
     "tube": 4.1,
     "radialSegments": 64,
-    "tubularSegments": 100,
+    "tubularSegments": 192,
     "relief": "dent",
     "reliefScale": 4,
     "reliefBevel": 4,
@@ -131,14 +107,15 @@
         },
         {
           "section": "clients",
-          "scroll": 12.1,
+          "scroll": 10.4,
           "pose": "clients",
-          "spinTurns": 3.925,
+          "spinTurns": 4,
+          "skipTurns": 0.5,
           "easing": "linear"
         },
         {
           "section": "clients",
-          "scroll": 12.5,
+          "scroll": 12.2,
           "pose": "near",
           "spinTurns": 4
         },
@@ -154,21 +131,18 @@
           "pose": "awards",
           "spinTurns": 4
         },
-        { "section": "awards", "scroll": 2, "pose": "awards", "spinTurns": 4 },
-        { "section": "awards", "scroll": 3, "pose": "logo", "spinTurns": 4 }
+        { "section": "awards", "scroll": 2.98, "pose": "awards", "spinTurns": 4 },
+        { "section": "awards", "scroll": 3.98, "pose": "awards", "spinTurns": 4 }
       ],
       "header": [
         {
           "scroll": 0,
           "pose": "logo",
-          "spinTurns": 4
+          "spinTurns": 4,
+          "skipTurns": 0.5
         }
       ]
     }
-  },
-  "clients": {
-    "showAt": 0.1,
-    "hideAt": 0.75
   },
   "reveal": {
     "rise": 150,
@@ -187,20 +161,24 @@
     "offset": 0.5,
     "expand": 1.6,
     "expandSmoothing": 8,
-    "flipX": true,
+    "flipX": false,
     "flipY": true,
     "section": "clients",
     "fadeIn": {
-      "start": 12.5,
+      "start": 12.2,
       "end": 13
     },
     "fadeOut": {
       "start": 17,
       "end": 17.3
     },
-    "reliefIn": {
-      "start": 12.5,
-      "end": 15
+    "materialOut": {
+      "start": 10.4,
+      "end": 12.2
+    },
+    "materialIn": {
+      "start": 17.3,
+      "end": 18.1
     }
   }
 }

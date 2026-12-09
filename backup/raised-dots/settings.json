@@ -1,0 +1,8 @@
+{
+    "halo":  {
+                 "raisedDots":  false,
+                 "dotRingRepeats":  48,
+                 "dotTubeRepeats":  8,
+                 "dotStrength":  1
+             }
+}

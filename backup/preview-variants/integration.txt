@@ -1,0 +1,41 @@
+Original integration excerpts from src/main.js
+const variantQuery = new URLSearchParams(location.search)
+const SolarLook = variantQuery.has('var2') ? (await import('./variants/SolarLook.js')).default : null
+const ResinLook = !SolarLook && variantQuery.has('var1') ? (await import('./variants/ResinLook.js')).default : null
+const TestLook = !SolarLook && !ResinLook && variantQuery.has('test') ? (await import('./variants/TestLook.js')).default : null
+const halo = new Halo(SolarLook ? { ...settings.halo, matcap: null, tube: settings.halo.tube * SolarLook.tubeScale } : settings.halo)
+const test = TestLook ? new TestLook(stage, halo, settings.test) : null
+test?.setup()
+const resin = ResinLook ? new ResinLook(stage, halo) : null
+resin?.setup()
+const solar = SolarLook ? new SolarLook(stage, halo, haloSlider) : null
+solar?.setup()
+if (resin) stage.add(resin)
+if (solar) stage.add(solar)
+const context = { stage, solar, halo, haloTimeline, preloader, getScroll, settings }
+
+Original Solar lighting excerpts from src/webgl/Awards.js
+>     constructor(element, { stage, solar, haloTimeline, getScroll }) {
+          this.element = element
+          this.stage = stage
+>         this.solar = solar
+          this.timeline = haloTimeline
+          this.getScroll = getScroll
+          this.group = new Group()
+          this.drum = new Group()
+          this.drum.scale.setScalar(DRUM_SCALE)
+          this.group.add(this.drum)
+>         if (this.solar) {
+              this.solarLight = new PointLight(0xffa27a)
+              this.group.add(this.solarLight)
+          }
+          this.keyLight = new DirectionalLight(0xfff1db, 2.2)
+          this.keyLight.position.set(-45, 55, 85)
+          this.keyLight.castShadow = true
+>         if (this.solarLight) {
+              let depth = LAUREL_DEPTH + 10
+              let halfHeight = (1 - depth * scale / SCENE_DEPTH) * viewportHeight / (2 * scale)
+              this.solarLight.position.set(this.solar.source.x * camera.aspect * halfHeight,
+                  this.solar.source.y * halfHeight - offset * viewportHeight / scale, depth)
+              this.solarLight.intensity = 1800 * scale * scale * this.solar.halo.reveal.progress.value
+          }

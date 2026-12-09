@@ -1,5 +1,6 @@
 import { Group, Mesh, PlaneGeometry, MeshBasicNodeMaterial, TextureLoader, SRGBColorSpace, DoubleSide, Vector2, Matrix4, Raycaster, MathUtils } from 'three/webgpu'
 import { uniform, uv, vec3, cos, sin, positionLocal, texture } from 'three/tsl'
+import { easeReveal } from '../core/revealEase.js'
 
 const { smootherstep, damp, clamp, inverseLerp } = MathUtils
 const TAU = Math.PI * 2
@@ -145,9 +146,12 @@ export default class HaloSlider {
 
     //Animation
     update(delta) {
-        const { fadeIn, fadeOut, reliefIn } = this.settings
+        const { fadeIn, fadeOut, materialOut, materialIn } = this.settings
         const scroll = this.getScroll()
-        this.halo.relief.progress.value = smootherstep(scroll, reliefIn.start, reliefIn.end)
+        const concealed = easeReveal(clamp(inverseLerp(materialOut.start, materialOut.end, scroll), 0, 1))
+        const restored = easeReveal(clamp(inverseLerp(materialIn.start, materialIn.end, scroll), 0, 1))
+        this.halo.sliderSweep.value = 1 - concealed + restored
+        this.halo.relief.lettering.value = scroll >= materialOut.start ? 1 - restored : 0
 
         const visibility = this.visibility = smootherstep(scroll, fadeIn.start, fadeIn.end) * (1 - smootherstep(scroll, fadeOut.start, fadeOut.end))
         this.group.visible = visibility > 0.001
@@ -162,6 +166,8 @@ export default class HaloSlider {
     hide() {
         this.visibility = 0
         this.group.visible = false
+        this.halo.sliderSweep.value = 1
+        this.halo.relief.lettering.value = 0
         this.setHovered(-1)
     }
 

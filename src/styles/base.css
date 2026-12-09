@@ -9,7 +9,7 @@
 /* Fluid root: 1rem = 10 design px, so a 24px Figma value is 2.4rem
    Desktop frame 1440, mobile frame 402 */
 /* The scrollbar's space stays reserved while scroll is locked (preloader, page transitions), so nothing jumps sideways */
-/* Stacking, bottom to top: page content, the WebGL canvas (halo, clouds), content that covers the halo, the header */
+/* Stacking, bottom to top: page content, the WebGL canvas, content that covers the halo, the header */
 :root {
     --layer-canvas: 1;
     --layer-over-canvas: 2;
@@ -35,7 +35,7 @@ html {
 
 /* Smallest text never drops below 16px desktop / 14px mobile, however small the screen */
 body {
-    background: #ffffff;
+    background: #F3F3F3;
     font-size: max(1.6rem, 16px);
     -webkit-font-smoothing: antialiased;
 }
@@ -83,38 +83,106 @@ main {
 }
 
 
-/* Its sky and clouds are drawn on the canvas behind it, see Clouds.js */
-.footer {
-    position: relative;
-    height: 100vh;
-}
-
 .about {
     min-height: 100vh;
 }
 
 /* The clients stage releases before the rounded slider finishes. */
-.awards { margin-top: 500vh; height: 300vh; }
-.awards__stage { position: sticky; top: 0; height: 100vh; display: grid; place-items: center; }
-.awards__halo { width: 24rem; height: 12rem; }
-.awards__list { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); font: 500 6.4rem/1 'Helvetica Now Display', sans-serif; }
-
-html.solar-look { background: #0b1520; }
-.solar-look body {
-    color: #fff3e5;
-    isolation: isolate;
-    background: #101e28;
-}
-.solar-background { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
-.solar-look .hero__media { background: #48606a; }
-.solar-spill {
+.awards { margin-top: 670vh; height: 398vh; }
+.awards__stage {
+    --awards-halo-height: 12rem;
     position: fixed;
-    top: 0;
-    left: 0;
-    width: clamp(110px, 26vw, 440px);
-    aspect-ratio: 1;
-    pointer-events: none;
+    inset: 0;
     z-index: var(--layer-over-canvas);
-    background: url("/assets/images/solar-spill.png") center / contain no-repeat;
-    mix-blend-mode: screen;
+    height: 100vh;
+    height: 100lvh;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+}
+.awards__halo { width: 24rem; height: var(--awards-halo-height); }
+.awards__title,
+.awards__caption { position: absolute; inset-inline: 0; width: max-content; margin-inline: auto; text-align: center; color: #000; opacity: 0; }
+.awards__title {
+    --awards-title-bleed: .18em;
+    bottom: calc(50% + var(--awards-halo-height) / 2 - var(--awards-title-bleed));
+    padding: var(--awards-title-bleed);
+    font-size: min(12rem, 18vw, 17vh);
+    line-height: .9;
+}
+.awards__title span { display: block; font-family: 'Editorial New', serif; font-weight: 200; letter-spacing: -.02em; }
+.awards__title i { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
+.awards__title span + span { margin-top: max(-2rem, -.1667em); font-family: 'RT Obligat Radiance', sans-serif; font-weight: 500; letter-spacing: -.04em; }
+.awards__caption { bottom: 6rem; font: 500 2rem/1.2 'RT Obligat Radiance', sans-serif; letter-spacing: 0; }
+.awards__list { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); font: 500 6.4rem/1 'RT Obligat Radiance', sans-serif; }
+
+.company-summary {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding-inline: 2rem;
+    text-align: center;
+}
+.company-summary p { font: 500 2.4rem/1.2 'RT Obligat Radiance', sans-serif; letter-spacing: 0; }
+.company-summary span { font-family: 'Editorial New', serif; font-size: 2.2rem; font-weight: 300; }
+
+.footer {
+    --footer-headline-unit: min(1rem, 1.23vw);
+    min-height: 100vh;
+    min-height: 100lvh;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto minmax(min-content, 1fr);
+    justify-items: center;
+    padding-inline: 2rem;
+    color: #000;
+    text-align: center;
+}
+.footer__headline {
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: max-content max-content;
+    align-items: baseline;
+    column-gap: calc(var(--footer-headline-unit) * .45);
+    font: 200 calc(var(--footer-headline-unit) * 12)/.9 'Editorial New', serif;
+    letter-spacing: -.03em;
+}
+.footer__opening { grid-area: 1 / 1 / 2 / 3; }
+.footer__radiance {
+    grid-area: 2 / 1;
+    font: 500 calc(var(--footer-headline-unit) * 11.5)/.75 'RT Obligat Radiance', sans-serif;
+    letter-spacing: normal;
+}
+.footer__together { grid-area: 2 / 2; z-index: var(--layer-over-canvas); }
+.footer__label {
+    grid-row: 2;
+    align-self: start;
+    margin-block-start: calc(var(--footer-headline-unit) * -.45);
+    font: 500 max(.9rem, calc(var(--footer-headline-unit) * 2))/1 'RT Obligat Radiance', sans-serif;
+    letter-spacing: normal;
+}
+.footer__label--about { grid-column: 1; justify-self: start; margin-inline-start: calc(var(--footer-headline-unit) * 7); }
+.footer__label--year { grid-column: 2; justify-self: end; margin-inline-end: calc(var(--footer-headline-unit) * 8); }
+.footer__details {
+    grid-row: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3rem;
+    padding-block: 7rem 4.8rem;
+}
+.footer__story { font: 200 3.2rem/.75 'Editorial New', serif; letter-spacing: -.03em; }
+.footer__contact {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2.2rem;
+    font: 500 1.6rem/1.3 'RT Obligat Radiance', sans-serif;
+    letter-spacing: 0;
+}
+.footer__email { text-transform: uppercase; }
+
+.home-loop-preview {
+    overflow: hidden;
+    pointer-events: none;
 }

@@ -1,0 +1,12 @@
+{
+    "test":  {
+                 "background":  "#DBCFBC",
+                 "coreColor":  "#FEFFEF",
+                 "edgeColor":  "#F2D2A1",
+                 "falloff":  3,
+                 "glowIntensity":  1.5,
+                 "bloomStrength":  1,
+                 "bloomRadius":  0.5,
+                 "bloomThreshold":  0.8
+             }
+}

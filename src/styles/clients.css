@@ -14,11 +14,16 @@
     place-items: center;
     height: 100vh;
     text-align: center;
+    clip-path: var(--clients-aperture, inset(50%));
 }
 
 .clients__stage > * {
     grid-area: 1 / 1;
 }
+
+.clients__item { visibility: hidden; }
+.clients__item.is-active { visibility: visible; }
+.clients__item span { display: block; }
 
 /* Box the 3D halo grows into, see the `clients` pose. The hole is 74% of the ring's width (radius 20, tube 3),
    so dividing the widest block by it keeps every block inside the hole, plus 8rem of air */
@@ -28,7 +33,7 @@
 }
 
 .clients__heading {
-    font-family: 'ITC Garamond Narrow', serif;
+    font-family: 'Editorial New', serif;
     font-weight: 300;
     font-size: 4.8rem;
     line-height: 1;
@@ -38,7 +43,7 @@
 .clients__title,
 .clients__lead,
 .clients__text {
-    font-family: 'Helvetica Now Display', sans-serif;
+    font-family: 'RT Obligat Radiance', sans-serif;
     font-weight: 500;
 }
 

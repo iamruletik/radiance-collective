@@ -2,6 +2,7 @@ import { MathUtils } from 'three/webgpu'
 import { lensToFov } from '../core/Stage.js'
 
 const { lerp, damp, clamp, inverseLerp, smootherstep, degToRad } = MathUtils
+const TAU = Math.PI * 2
 
 //Where a box sits on screen when it is the halo's turn: page content as if unscrolled,
 //inside a sticky element as it sits once stuck, inside a fixed element as it is
@@ -21,11 +22,12 @@ const screenTop = (element, box) => {
 //A pose with an `anchor` fits the ring inside the [data-halo-anchor] box of that name, as if it were an element in it, at any lens
 //A pose with its own `lens` (mm) eases the camera to it, e.g. a wide lens to sit inside the ring. Without one it uses the stage lens
 export default class HaloTimeline {
-    constructor(halo, settings, stage, getScroll) {
+    constructor(halo, settings, stage, getScroll, getLoop) {
         this.halo = halo
         this.settings = settings
         this.stage = stage
         this.getScroll = getScroll
+        this.getLoop = getLoop
         this.timeline = 'home'
         this.pose = null
         this.sections = {}
@@ -37,6 +39,7 @@ export default class HaloTimeline {
 
     play(timeline) {
         this.timeline = timeline
+        this.previousScroll = undefined
         this.measure()
     }
 
@@ -61,11 +64,23 @@ export default class HaloTimeline {
         const { height } = this.stage
         this.sections = Object.fromEntries([...document.querySelectorAll('[data-halo-section]')]
             .map(section => [section.dataset.haloSection, (section.getBoundingClientRect().top + scrollY) / height]))
-        this.keyframes = Object.fromEntries(Object.entries(this.settings.timelines)
-            .map(([name, keyframes]) => [name, keyframes.map(keyframe => ({ ...keyframe, scroll: keyframe.scroll + (this.sections[keyframe.section] ?? 0) }))]))
+        this.keyframes = Object.fromEntries(Object.entries(this.settings.timelines).map(([name, keyframes]) => {
+            let skippedTurns = 0
+            return [name, keyframes.map(keyframe => {
+                skippedTurns += keyframe.skipTurns ?? 0
+                return {
+                    ...keyframe,
+                    skippedTurns,
+                    scroll: keyframe.scroll + (this.sections[keyframe.section] ?? 0),
+                    rotationX: this.settings.poses[keyframe.pose].rotationX + (keyframe.spinTurns - skippedTurns) * TAU
+                }
+            })]
+        }))
+        let home = this.keyframes.home
+        this.loopRotationSpan = home.at(-1).rotationX - home[0].rotationX
 
         //Temporary until real content after the timeline defines the page length
-        document.documentElement.style.setProperty('--halo-timeline-length', this.keyframes.home.at(-1).scroll + 1)
+        document.documentElement.style.setProperty('--halo-timeline-length', home.at(-1).scroll + 1)
         this.anchorPoses()
     }
 
@@ -93,9 +108,20 @@ export default class HaloTimeline {
         }
     }
 
-    sample(scroll) {
+    sample(scroll, loop) {
         const { poses } = this.settings
         const keyframes = this.keyframes[this.timeline]
+        if (loop && scroll >= loop.start) {
+            let start = this.sample(loop.start)
+            let end = this.sample(0)
+            let progress = smootherstep(scroll, loop.start, loop.end)
+            return {
+                rotationX: lerp(start.rotationX, end.rotationX + this.loopRotationSpan, progress),
+                positionY: lerp(start.positionY, end.positionY, progress),
+                positionZ: lerp(start.positionZ, end.positionZ, progress),
+                fov: lerp(start.fov, end.fov, progress)
+            }
+        }
         const index = Math.max(keyframes.findLastIndex(keyframe => keyframe.scroll <= scroll), 0)
         const from = keyframes[index], to = keyframes[index + 1] ?? from
         const progress = to.easing == 'linear' ? clamp(inverseLerp(from.scroll, to.scroll, scroll), 0, 1) : smootherstep(scroll, from.scroll, to.scroll)
@@ -103,7 +129,7 @@ export default class HaloTimeline {
         const fovOf = name => lensToFov(poses[name].lens ?? this.stage.settings.lens)
 
         return {
-            rotationX: lerp(start.rotationX, end.rotationX, progress) + lerp(from.spinTurns, to.spinTurns, progress) * Math.PI * 2,
+            rotationX: lerp(from.rotationX, to.rotationX, progress),
             positionY: lerp(start.positionY, end.positionY, progress),
             positionZ: lerp(start.positionZ, end.positionZ, progress),
             fov: lerp(fovOf(from.pose), fovOf(to.pose), progress)
@@ -114,12 +140,27 @@ export default class HaloTimeline {
     update(delta, elapsed) {
         const { smoothing, idleAmplitude, idlePeriod } = this.settings
         const { camera } = this.stage
-        const target = this.sample(this.getScroll())
+        const scroll = this.getScroll()
+        const loop = this.timeline === 'home' ? this.getLoop?.() : undefined
+        let keyframes = this.keyframes[this.timeline]
+        if (loop) {
+            let scrollJump = scroll - (this.previousScroll ?? scroll)
+            // Keep the displayed angle continuous when Lenis wraps the scroll position.
+            if (this.pose && Math.abs(scrollJump) > loop.end / 2) {
+                this.pose.rotationX += Math.sign(scrollJump) * this.loopRotationSpan
+            }
+        }
+        this.previousScroll = scroll
+        const target = this.sample(scroll, loop)
 
         this.pose ??= target
         for (const key in target) this.pose[key] = damp(this.pose[key], target[key], smoothing, delta)
 
-        this.halo.mesh.rotation.x = this.pose.rotationX + Math.sin(elapsed * Math.PI / idlePeriod) * idleAmplitude
+        // Reindex the torus at the closed opening so the slider mounts on its original side.
+        let reindex = keyframes.findLast(keyframe => keyframe.skipTurns && this.pose.rotationX >= keyframe.rotationX)
+        let skippedTurns = reindex?.skippedTurns ?? keyframes[0].skippedTurns
+        this.halo.mesh.rotation.x = this.pose.rotationX + skippedTurns * TAU
+            + Math.sin(elapsed * Math.PI / idlePeriod) * idleAmplitude
         this.halo.mesh.position.set(0, this.pose.positionY, this.pose.positionZ)
 
         if (Math.abs(camera.fov - this.pose.fov) < 1e-4) return

@@ -1,7 +1,6 @@
 import { animate, stagger } from 'motion'
 
-const EASE_OUT = [0.215, 0.61, 0.355, 1] //power3.out
-const EASE_IN = [0.55, 0.055, 0.675, 0.19] //power3.in
+import { REVEAL_EASE } from '../core/revealEase.js'
 
 //The site's text reveal, ported from needvision's SplitBlurReveal onto Motion
 //Lines come from the markup, each [data-line] is a mask its text rises out of while the whole block un-blurs
@@ -35,7 +34,7 @@ export default class BlurReveal {
         const animations = this.play(
             { transform: [`translateY(${rise}%)`, 'translateY(0%)'] },
             { filter: [`blur(${blur}px)`, 'blur(0px)'] },
-            { duration, gap, delay, ease: EASE_OUT }
+            { duration, gap, delay }
         )
         //A leftover filter keeps the layer expensive, drop it unless a newer play took over
         Promise.all(animations).then(() => { if (animations == this.animations) this.element.style.filter = 'none' })
@@ -46,15 +45,15 @@ export default class BlurReveal {
         this.play(
             { transform: `translateY(${-rise}%)` },
             { filter: `blur(${blur}px)` },
-            { duration: outDuration, gap: outStagger, ease: EASE_IN }
+            { duration: outDuration, gap: outStagger }
         )
     }
 
-    play(lines, block, { duration, gap, delay = 0, ease }) {
+    play(lines, block, { duration, gap, delay = 0 }) {
         this.stop()
         this.animations = [
-            animate(this.lines, lines, { duration, ease, delay: stagger(gap, { startDelay: delay }) }),
-            animate(this.element, block, { duration, ease, delay })
+            animate(this.lines, lines, { duration, ease: REVEAL_EASE, delay: stagger(gap, { startDelay: delay }) }),
+            animate(this.element, block, { duration, ease: REVEAL_EASE, delay })
         ]
         return this.animations
     }

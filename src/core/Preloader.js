@@ -1,4 +1,5 @@
 import { animate } from 'motion'
+import { REVEAL_EASE } from './revealEase.js'
 
 const TAU = Math.PI * 2
 const delay = seconds => new Promise(resolve => setTimeout(resolve, seconds * 1000))
@@ -47,7 +48,7 @@ export default class Preloader {
         const settledSpin = (Math.ceil(this.spin / TAU) + spinSettleTurns) * TAU //Ends on a whole turn so the scroll timeline takes over seamlessly
         animate(mesh.scale, { x: 1, y: 1, z: 1 }, { duration: scaleDuration, ease: 'backOut' })
         animate(this, { spin: settledSpin }, { duration: revealDuration, ease: 'easeOut' })
-        await animate(reveal.progress, { value: 1 }, { duration: revealDuration, ease: 'easeInOut' })
+        await animate(reveal.progress, { value: 1 }, { duration: revealDuration, ease: REVEAL_EASE })
 
         this.spin = 0
         document.documentElement.classList.remove('is-loading')

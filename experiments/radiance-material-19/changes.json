@@ -1,0 +1,168 @@
+{
+  "assets/PowderPresets.mjs": [
+    {
+      "before": "export const powderGradientPresets",
+      "after": "// Material 16 · preset 5, captured as the starting look for both scaling modes.\nexport const finalRoseSettings = {\n    ...powderRosePresets[\"4 · Soft Reflections\"],\n    panelIntensity: 0.52, panelSoftness: 0.23, studioYaw: -31, studioPitch: 59,\n    sheen: 0.52, edgeSheen: 1.13, reliefAmount: 0.38,\n};\n\nexport const powderScalePresets = {\n    \"01 · Final\": { ...finalRoseSettings, relativeEffects: false },\n    \"02 · Relative to Hero\": { ...finalRoseSettings, relativeEffects: true },\n};\n\nexport const powderGradientPresets"
+    }
+  ],
+  "assets/NimbusSettings.mjs": [
+    {
+      "before": "import { frostedPrism } from \"./PowderPresets.mjs\";",
+      "after": "import { finalRoseSettings, frostedPrism } from \"./PowderPresets.mjs\";"
+    },
+    {
+      "before": "    \"18 · Gradient Glass\": \"powderGradient\",\n",
+      "after": "    \"18 · Gradient Glass\": \"powderGradient\",\n    \"19 · Powder Force · Scale\": \"powderScale\",\n"
+    },
+    {
+      "before": "const powderChampagneFields = ",
+      "after": "const powderScaleFields = withInitial({\n    relativeEffects: glassField(\"Effect Scale\", \"Relative to Hero\", false),\n    ...powderRoseFields,\n}, finalRoseSettings);\nconst powderChampagneFields = "
+    },
+    {
+      "before": "    powderGradient: powderGradientFields,\n};",
+      "after": "    powderGradient: powderGradientFields, powderScale: powderScaleFields,\n};"
+    },
+    {
+      "before": "export async function loadAppearance() {\n    const response = await fetch(settingsPath, { cache: \"no-store\" });\n    if (!response.ok) throw new Error(`Could not load settings (HTTP ${response.status})`);\n    return migrateAppearance(await response.json());\n}",
+      "after": "async function fetchAppearance(path) {\n    const response = await fetch(path, { cache: \"no-store\" });\n    if (!response.ok) throw new Error(\"Could not load settings (HTTP \" + response.status + \")\");\n    return migrateAppearance(await response.json());\n}\n\nexport async function loadAppearance() {\n    try {\n        return await fetchAppearance(settingsPath);\n    } catch {\n        return fetchAppearance(\"/nimbus-defaults.json\");\n    }\n}"
+    }
+  ],
+  "assets/NimbusDebug.js": [
+    {
+      "before": "import { powderGradientPresets, powderPearlPresets, powderRosePresets }",
+      "after": "import { powderGradientPresets, powderPearlPresets, powderRosePresets, powderScalePresets }"
+    },
+    {
+      "before": "    powderPearl: powderPearlPresets, powderRose: powderRosePresets, powderGradient: powderGradientPresets,\n",
+      "after": "    powderPearl: powderPearlPresets, powderRose: powderRosePresets, powderGradient: powderGradientPresets,\n    powderScale: powderScalePresets,\n"
+    }
+  ],
+  "assets/HaloSurface.js": [
+    {
+      "before": "const POWDER_PRESETS = [\"powderPearl\", \"powderRose\", \"powderChampagne\"];",
+      "after": "const POWDER_PRESETS = [\"powderPearl\", \"powderRose\", \"powderChampagne\", \"powderScale\"];"
+    },
+    {
+      "before": "    constructor(halo, backdrop) {\n        this.backdrop = backdrop;\n        this.halo = halo;\n",
+      "after": "    constructor(halo, backdrop, effectScale) {\n        this.backdrop = backdrop;\n        this.halo = halo;\n        this.effectScale = effectScale;\n"
+    },
+    {
+      "before": "new PowderForceSurface(this.backdrop);",
+      "after": "new PowderForceSurface(this.backdrop, null, this.effectScale);"
+    }
+  ],
+  "assets/PowderForceSurface.js": [
+    {
+      "before": "    constructor(backdrop, gradient = null) {\n        this.glass = new GlassSurface(backdrop, new FrostedFinish());",
+      "after": "    constructor(backdrop, gradient = null, effectScale) {\n        this.glass = new GlassSurface(backdrop, new FrostedFinish(), effectScale);"
+    },
+    {
+      "before": "this.spotRadius.value = s.hoverMetalRadius * grow;",
+      "after": "this.spotRadius.value = s.hoverMetalRadius * grow * effects.effectScale.value;"
+    }
+  ],
+  "assets/GlassSurface.js": [
+    {
+      "before": "    constructor(backdrop, finish = null) {",
+      "after": "    constructor(backdrop, finish = null, effectScale = 1) {\n        this.effectScale = effectScale;"
+    },
+    {
+      "before": "vec2(blur.mul(this.pixelRatio)).div(this.resolution)",
+      "after": "vec2(blur.mul(this.pixelRatio).mul(this.effectScale)).div(this.resolution)"
+    },
+    {
+      "before": "slope.mul(frostSplit.mul(this.pixelRatio)).div(this.resolution)",
+      "after": "slope.mul(frostSplit.mul(this.pixelRatio).mul(this.effectScale)).div(this.resolution)"
+    }
+  ],
+  "assets/HaloPostEffects.js": [
+    {
+      "before": "    constructor(stage, mesh, haloLayer) {",
+      "after": "    constructor(stage, mesh, haloLayer, effectScale) {"
+    },
+    {
+      "before": "        this.haloLayer = haloLayer;\n",
+      "after": "        this.haloLayer = haloLayer;\n        this.effectScale = effectScale;\n"
+    },
+    {
+      "before": "uv.sub(this.cursor).mul(this.screen).toVar()",
+      "after": "uv.sub(this.cursor).mul(this.screen).div(this.effectScale).toVar()"
+    },
+    {
+      "before": "uv.sub(travel.div(this.screen)).toVar()",
+      "after": "uv.sub(travel.mul(this.effectScale).div(this.screen)).toVar()"
+    },
+    {
+      "before": "vec2(radius).div(this.screen).toVar()",
+      "after": "vec2(radius.mul(this.effectScale)).div(this.screen).toVar()"
+    }
+  ],
+  "assets/SmoothHaloShadow.js": [
+    {
+      "before": "    constructor(stage, halo) {\n        this.stage = stage;\n        this.halo = halo;\n",
+      "after": "    constructor(stage, halo, effectScale) {\n        this.stage = stage;\n        this.halo = halo;\n        this.effectScale = effectScale;\n"
+    },
+    {
+      "before": "        this.sigma = settings.haloShadowSoftness;\n",
+      "after": "        this.sigma = settings.haloShadowSoftness;\n        this.relative = settings.relativeEffects;\n"
+    },
+    {
+      "before": "        const scale = Math.min(1, MAX_SIGMA / this.sigma);",
+      "after": "        const screenSigma = this.sigma * this.effectScale.value;\n        const resolution = Math.min(1, MAX_SIGMA / screenSigma);\n        // Keep the relative blur continuous without reallocating its render targets on each frame.\n        const scale = this.relative ? 2 ** Math.floor(Math.log2(resolution)) : resolution;"
+    },
+    {
+      "before": "        const sigma = this.sigma * scale;",
+      "after": "        const sigma = screenSigma * scale;"
+    },
+    {
+      "before": "uv.sub(this.offset.div(this.screen))",
+      "after": "uv.sub(this.offset.mul(this.effectScale).div(this.screen))"
+    }
+  ],
+  "assets/HaloGlow.js": [
+    {
+      "before": "    et as NodeMaterial,\n",
+      "after": "    et as NodeMaterial,\n    jt as Vector3,\n"
+    },
+    {
+      "before": "        this.smoothShadow = new SmoothHaloShadow(stage, halo);",
+      "after": "        this.effectScale = uniform(1);\n        this.heroOffset = new Vector3();\n        this.heroForward = new Vector3();\n        this.cameraSpaceCenter = new Vector3();\n        this.smoothShadow = new SmoothHaloShadow(stage, halo, this.effectScale);"
+    },
+    {
+      "before": "this.baseMaterial = new HaloSurface(halo, this.backdrop);",
+      "after": "this.baseMaterial = new HaloSurface(halo, this.backdrop, this.effectScale);"
+    },
+    {
+      "before": "this.incomingMaterial = new HaloSurface(halo, this.backdrop);",
+      "after": "this.incomingMaterial = new HaloSurface(halo, this.backdrop, this.effectScale);"
+    },
+    {
+      "before": "        this.bloom = createBloom(haloColor);\n",
+      "after": "        this.bloom = createBloom(haloColor);\n        this.bloom.spreadScale = this.effectScale;\n"
+    },
+    {
+      "before": "new HaloPostEffects(this.stage, mesh, HALO_BLOOM_LAYER);",
+      "after": "new HaloPostEffects(this.stage, mesh, HALO_BLOOM_LAYER, this.effectScale);"
+    },
+    {
+      "before": "    update(delta) {\n        this.advanceSurface?.(delta, this.effects);",
+      "after": "    updateEffectScale() {\n        this.effectScale.value = 1;\n        if (this.projectsActive || !this.baseSettings.relativeEffects) return;\n        const pose = this.getHeroPose?.();\n        if (!pose) return;\n\n        const { camera, settings } = this.stage;\n        const { cameraX, cameraHeight, cameraZ, targetX, targetY, targetZ, lens } = settings;\n        const forward = this.heroForward.set(targetX - cameraX, targetY - cameraHeight, targetZ - cameraZ);\n        if (forward.lengthSq() < 0.000001) forward.set(0, -1, 0);\n        const heroDepth = this.heroOffset\n            .set((pose.positionX ?? 0) - cameraX, pose.positionY - cameraHeight, pose.positionZ - cameraZ)\n            .dot(forward.normalize());\n        camera.updateMatrixWorld();\n        const { mesh } = this.halo;\n        const currentDepth = -mesh.getWorldPosition(this.cameraSpaceCenter).applyMatrix4(camera.matrixWorldInverse).z;\n        if (heroDepth <= 0 || currentDepth <= 0) return;\n\n        // The torus diameter and viewport height cancel when comparing projected widths.\n        // Compare magnification at the center to keep a flip from stretching the effect.\n        const heroScale = this.appearance.geometry.haloScale * (pose.scale ?? 1);\n        const heroProjection = (pose.lens ?? lens) / 12;\n        const ratio = (mesh.scale.x / heroScale) * (camera.projectionMatrix.elements[5] / heroProjection)\n            * (heroDepth / currentDepth);\n        this.effectScale.value = Math.max(0.02, Math.min(16, ratio));\n    }\n\n    update(delta) {\n        this.updateEffectScale();\n        this.advanceSurface?.(delta, this.effects);"
+    }
+  ],
+  "assets/TestLook-i0-cJM7A.js": [
+    {
+      "before": "this.smoothWidth=s(.01),this.bloomTintColors",
+      "after": "this.smoothWidth=s(.01),this.spreadScale=s(1),this.bloomTintColors"
+    },
+    {
+      "before": "let n=f.element(t),r=g.mul(m).mul(d.element(t)),",
+      "after": "let n=f.element(t),r=g.mul(m).mul(d.element(t)).mul(this.spreadScale),"
+    }
+  ],
+  "assets/main-Bx0QVtP8.js": [
+    {
+      "before": "var Q = new _s(Z, I.haloTimeline, Y, Oc, appearance.projectsCamera, appearance.projects), $ = new ls(Z, I.preloader);\n",
+      "after": "var Q = new _s(Z, I.haloTimeline, Y, Oc, appearance.projectsCamera, appearance.projects), $ = new ls(Z, I.preloader);\nnimbus.getHeroPose = () => Q.anchored.rest;\n"
+    }
+  ]
+}
