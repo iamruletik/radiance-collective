@@ -1,4 +1,4 @@
-import { Mesh, BufferGeometry, TorusGeometry, MeshMatcapNodeMaterial, TextureLoader, DataTexture, Color, Vector2, SRGBColorSpace, RedFormat, LinearFilter, LinearMipmapLinearFilter } from 'three/webgpu'
+import { Mesh, BufferGeometry, TorusGeometry, MeshMatcapNodeMaterial, TextureLoader, DataTexture, Color, Vector2, RedFormat, LinearFilter, LinearMipmapLinearFilter } from 'three/webgpu'
 import { uniform, positionLocal, uv, vec2, vec3, vec4, atan, abs, floor, fract, mix, step, PI, time, smoothstep, mx_noise_float, materialColor, texture, normalMap, sin, cos, fwidth } from 'three/tsl'
 
 //Smooth (B-spline bicubic) texture read from four bilinear taps. Plain bilinear height steps once per texel, which shows as facets up close
@@ -19,13 +19,9 @@ const bicubic = (map, coordinate, size) => {
     return mix(mix(tap(offsets.y, offsets.w), tap(offsets.x, offsets.w), blendX), mix(tap(offsets.y, offsets.z), tap(offsets.x, offsets.z), blendX), blendY)
 }
 import reliefUrl from '/assets/normals/heightmap-example.jpg'
-import goldMatcapUrl from '/assets/matcap/gold0.png'
 import { bevelHeight } from './bevel.js'
 
-const GREEN_HAZE_RIDGES = {
-    broad: { count: 2, profilePower: 1.5, waveAmplitude: 0.18, minimumLift: 0 },
-    thin: { count: 20, profilePower: 5, waveAmplitude: 0.6, minimumLift: 0.82 }
-}
+const GREEN_HAZE_RIDGES = { count: 2, profilePower: 1.5, waveAmplitude: 0.18 }
 const LINE_ROLL_RATE = 0.0375
 const LINE_CREST_RATE = 0.14
 const LINE_CREST_HALF_WIDTH = 0.34
@@ -74,7 +70,7 @@ export default class Halo {
             this.setupRelief()
             this.fitRelief()
         })
-        this.loaded = Promise.all([relief, this.loadMatcap()])
+        this.loaded = relief
         this.setupShading()
         this.refresh()
     }
@@ -83,11 +79,11 @@ export default class Halo {
         const { edgeColor, edgeIntensity, edgeWidth, edgeSoftness, noiseScale, noiseSpeed, noiseStrength } = this.reveal
 
         //Sweep field: 0 on one side of the ring, 1 on the other, roughened by noise
-        const point = positionLocal.div(this.radius)
-        const noise = mx_noise_float(point.mul(noiseScale).add(time.mul(noiseSpeed)), 0.5, 0.5)
-        const field = abs(atan(point.y, point.x)).div(PI).add(noise.mul(noiseStrength))
-        const margin = edgeWidth.add(edgeSoftness)
-        this.sweep = progress => {
+        this.sweep = (progress, localPoint = positionLocal) => {
+            const point = localPoint.div(this.radius)
+            const noise = mx_noise_float(point.mul(noiseScale).add(time.mul(noiseSpeed)), 0.5, 0.5)
+            const field = abs(atan(point.y, point.x)).div(PI).add(noise.mul(noiseStrength))
+            const margin = edgeWidth.add(edgeSoftness)
             const front = progress.mul(noiseStrength.add(1).add(margin.mul(2))).sub(margin) //Starts before the field and ends past it, so 0 is none and 1 all
             return { covered: smoothstep(front.sub(edgeSoftness), front, field).oneMinus(), edge: smoothstep(0, edgeWidth, abs(field.sub(front))).oneMinus() }
         }
@@ -109,14 +105,14 @@ export default class Halo {
         }
     }
 
-    setupRelief() {
+    setupRelief(material = this.material, greenWeight = this.greenWeight) {
         const { strength, size, texel, lettering } = this.relief
         const { coordinate, inside } = this.reliefCoordinates()
         const height = shift => bicubic(this.reliefTexture, coordinate.add(shift.mul(vec2(1, -1))), size)
         const slope = vec2(height(vec2(texel.x, 0)).sub(height(vec2(texel.x.negate(), 0))), height(vec2(0, texel.y)).sub(height(vec2(0, texel.y.negate()))))
         let combinedSlope = slope.mul(strength).mul(inside).mul(lettering).negate()
-        if (this.greenHazeRelief) {
-            let { count, profilePower, waveAmplitude, minimumLift } = GREEN_HAZE_RIDGES[this.greenHazeRelief]
+        if (greenWeight) {
+            let { count, profilePower, waveAmplitude } = GREEN_HAZE_RIDGES
             let across = uv().y.mul(count)
             let wave = sin(uv().x.mul(2 * Math.PI * LINE_WAVE_COUNT)).mul(waveAmplitude)
             let rollOffset = time.mul(LINE_ROLL_RATE * count)
@@ -126,14 +122,13 @@ export default class Halo {
             let ridgePosition = ridge.add(rollOffset).sub(wave).div(count)
             let crestDistance = fract(ridgePosition.sub(time.mul(LINE_CREST_RATE)).add(0.5)).sub(0.5).abs()
             let crest = smoothstep(0, LINE_CREST_HALF_WIDTH, crestDistance).oneMinus()
-            let lift = mix(minimumLift, 1, crest)
             let profile = cos(phase).mul(0.5).add(0.5).pow(profilePower)
             let antialias = smoothstep(...LINE_FOOTPRINT_FADE, fwidth(rolling)).oneMinus()
-            let lineSlope = sin(phase).mul(profile).mul(LINE_SLOPE).mul(antialias).mul(lift)
-            combinedSlope = combinedSlope.add(vec2(0, lineSlope))
+            let lineSlope = sin(phase).mul(profile).mul(LINE_SLOPE).mul(antialias).mul(crest)
+            combinedSlope = combinedSlope.add(vec2(0, lineSlope.mul(greenWeight)))
         }
-        this.material.normalNode = normalMap(vec3(combinedSlope.mul(this.materialSweep.covered), 1).mul(0.5).add(0.5))
-        this.material.needsUpdate = true
+        material.normalNode = normalMap(vec3(combinedSlope.mul(this.materialSweep.covered), 1).mul(0.5).add(0.5))
+        material.needsUpdate = true
     }
 
     refresh() {
@@ -148,9 +143,9 @@ export default class Halo {
         this.fitRelief()
     }
 
-    setGreenHazeRelief(profile) {
-        if (this.greenHazeRelief === profile) return
-        this.greenHazeRelief = profile
+    setGreenHazeRelief(weight) {
+        if (this.greenWeight === weight) return
+        this.greenWeight = weight
         if (this.reliefTexture) this.setupRelief()
     }
 
@@ -183,19 +178,9 @@ export default class Halo {
         return { texture, loaded }
     }
 
-    loadMatcap() {
-        const { texture, loaded } = this.loadTexture(goldMatcapUrl)
-        texture.colorSpace = SRGBColorSpace
-        this.material.matcap?.dispose()
-        this.material.matcap = texture
-        this.material.needsUpdate = true
-        return loaded
-    }
-
     destroy() {
         this.mesh.removeFromParent()
         this.mesh.geometry.dispose()
-        this.material.matcap?.dispose()
         this.reliefMask?.dispose()
         this.reliefTexture?.dispose()
         this.material.dispose()

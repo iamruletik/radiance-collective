@@ -1,5 +1,5 @@
 import { Color, Vector2, Raycaster, NodeMaterial, QuadMesh } from 'three/webgpu'
-import { color, smoothstep, max, step, uniform, mix, vec2, vec3, vec4, If, Fn, cos, floor, screenCoordinate, screenSize, screenUV, sin } from 'three/tsl'
+import { getViewPosition, color, smoothstep, max, step, uniform, mix, vec2, vec3, vec4, If, Fn, cos, floor, screenCoordinate, screenSize, screenUV, sin } from 'three/tsl'
 import GaussianBlurNode from 'three/addons/tsl/display/GaussianBlurNode.js'
 import { compositeHalo } from "./HaloComposite.js";
 
@@ -12,7 +12,7 @@ const INDIGO_BLUR_KERNEL = 9;
 const INDIGO_BLUR_REACH = 2 + 2 * INDIGO_BLUR_KERNEL;
 const INDIGO_BLUR_RESOLUTION = 0.5;
 const MIN_HOVER_AMOUNT = 0.001;
-const HALFTONE_LIGHT_COLOR = "#aabcf5";
+const HALFTONE_LIGHT_COLOR = "#999999";
 const HALFTONE_LIGHT_MIX = 0.7;
 const HALFTONE_INK_LEVEL = 0.76;
 const HALFTONE_TONE_RANGE = [0.025, 0.35];
@@ -162,14 +162,14 @@ export default class HaloPostEffects {
     setup(scenePass, haloPass, bloom, lightPlaneVisible, footerBloom, premultipliedSurface, compositeOptions, shadowAt, separateShadow, backdropBloom) {
         this.bloom = bloom;
         this.indigoBlur = new IndigoHoverBlur(haloPass.getTextureNode(), this.indigoBlurStep, this.gasAmount);
-        const buildOutput = indigo => this.createOutput(indigo, scenePass, haloPass, bloom, lightPlaneVisible,
-            footerBloom, premultipliedSurface, compositeOptions, shadowAt, separateShadow, backdropBloom);
+        const buildOutput = (indigo, grainCoverage) => this.createOutput(indigo, scenePass, haloPass, bloom, lightPlaneVisible,
+            footerBloom, premultipliedSurface, compositeOptions, shadowAt, separateShadow, backdropBloom, grainCoverage);
         this.standardOutput = buildOutput(false);
-        this.indigoOutput = buildOutput(true);
+        this.buildGrainOutput = coverage => buildOutput(true, coverage);
         this.output = this.standardOutput;
     }
 
-    createOutput(indigo, scenePass, haloPass, bloom, lightPlaneVisible, footerBloom, premultipliedSurface, compositeOptions, shadowAt, separateShadow, backdropBloom) {
+    createOutput(indigo, scenePass, haloPass, bloom, lightPlaneVisible, footerBloom, premultipliedSurface, compositeOptions, shadowAt, separateShadow, backdropBloom, coverageAt) {
         const scene = scenePass.getTextureNode();
         const sceneDepth = scenePass.getTextureNode("depth");
         const halo = haloPass.getTextureNode();
@@ -199,7 +199,9 @@ export default class HaloPostEffects {
             const subject = vec4(0).toVar();
             if (indigo) {
                 const blurVisibility = max(scene.a.oneMinus(), step(haloDepth.r.sub(0.000005), sceneDepth.r));
+                const grainCoverage = coverageAt(getViewPosition(uv, haloDepth.r, uniform(this.stage.camera.projectionMatrixInverse))).toVar();
                 this.applyIndigoEffects(subject, sample, uv, influence, blurVisibility);
+                subject.assign(mix(sample(uv), subject, grainCoverage));
             } else {
                 If(this.overallBlur.add(this.gasAmount.mul(this.gasPush)).greaterThan(0.001), () => {
                     const radius = this.overallBlur.add(influence.mul(this.gasPush).mul(0.14));
@@ -270,7 +272,6 @@ export default class HaloPostEffects {
     destroy() {
         this.pointerEvents.abort();
         this.standardOutput.material.dispose();
-        this.indigoOutput.material.dispose();
         this.indigoBlur.dispose();
     }
 }

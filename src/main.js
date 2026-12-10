@@ -14,6 +14,7 @@ import Intro from './components/Intro.js'
 import InterfaceSounds from './core/InterfaceSounds.js'
 import HomeScrollLoop from './core/HomeScrollLoop.js'
 import HeaderMenu from './components/HeaderMenu.js'
+import PowderLook from './variants/powder/PowderLook.js'
 import HeroMedia from './components/HeroMedia.js'
 
 history.scrollRestoration = 'manual'
@@ -55,8 +56,9 @@ preloader.wait(haloSlider.preload())
 preloader.wait(document.fonts.ready.then(() => haloTimeline.measure())) //Fonts shift the layout the halo measures
 
 stage.add(scroll, haloTimeline, preloader)
-const powder = debug ? new (await import('./variants/powder/PowderLook.js')).default(stage, halo, haloTimeline, settings.halo) : null
-powder?.setup()
+const powder = new PowderLook(stage, halo, haloTimeline, settings.halo)
+powder.setup()
+preloader.wait(powder.warmTransitions())
 debug?.setup({ stage, halo, haloTimeline, powder })
 
 lenis.stop()

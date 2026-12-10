@@ -1,23 +1,7 @@
+import { MATERIALS } from '../variants/powder/materials.js'
 import { Pane } from 'tweakpane'
 
 const STORAGE_KEY = 'radiance-settings'
-
-const MATERIALS = {
-    'Matcap · Gold 0': 'matcap',
-    'Powder Force · Absolute': 'powderAbsolute',
-    'Powder Force · Absolute Soft': 'powderAbsoluteSoft',
-    'Powder Force · Light Tube': 'powderLightTube',
-    'Powder Force · Orange Haze': 'powderOrangeHaze',
-    'Powder Force · Orange Peach': 'powderOrangePeach',
-    'Powder Force · Green Haze': 'powderGreenHaze',
-    'Powder Force · Green Haze Thin': 'powderGreenHazeThin',
-    'Powder Force · Indigo Grain': 'powderIndigoGrain',
-    'Powder Force · Pastel Diffusion': 'powderPastelDiffusion',
-    'Powder Force · Liquid Glass': 'powderLiquidGlass',
-    'Powder Force · Molten Glow': 'powderMoltenGlow',
-    'Powder Force · Relative': 'powderRelative',
-    'Powder Force · Plastic': 'powderPlastic'
-}
 
 const CAMERA_CONTROLS = {
     lens: { label: 'Lens', min: 12, max: 200, step: 1 },
@@ -58,7 +42,13 @@ export default class Debug {
         this.pane = new Pane({ title: 'Radiance' })
         Object.assign(this.pane.element.parentElement.style, { position: 'fixed', zIndex: 10 })
 
-        this.bind(this.pane, this.settings.halo, 'material', { label: 'Material', options: MATERIALS })
+        let material = this.pane.addBinding(this.settings.halo, 'material', { label: 'Material', options: MATERIALS })
+        material.on('change', ({ last, value }) => {
+            if (!last) return
+            modules.powder.selectMaterial(value)
+            this.saveSettings()
+        })
+        modules.powder.onSelection = () => material.refresh()
         let camera = this.pane.addFolder({ title: 'Camera', expanded: false })
         for (let [key, options] of Object.entries(CAMERA_CONTROLS)) this.bind(camera, this.settings.stage, key, options)
         let mesh = this.pane.addFolder({ title: 'Halo Mesh', expanded: false })
@@ -87,6 +77,10 @@ export default class Debug {
 
     apply() {
         for (let module of Object.values(this.modules)) module.refresh()
+        this.saveSettings()
+    }
+
+    saveSettings() {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(editableSettings(this.settings))) } catch {}
     }
 

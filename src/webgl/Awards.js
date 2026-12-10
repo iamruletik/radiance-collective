@@ -147,6 +147,29 @@ export default class Awards {
         })
     }
 
+    async setupLaurelPreview(loadingManager) {
+        this.stage.scene.add(this.group)
+        this.laurelReveal.value = 1
+        this.buildLaurels(loadingManager)
+        await document.fonts.load('500 64px "RT Obligat Radiance"')
+        this.buildDrum(true)
+    }
+
+    resizeLaurelPreview() {
+        this.resize()
+        this.positionStage()
+        let scale = this.group.scale.x
+        this.resizeShadow(scale)
+        let drumBounds = this.verticalDrumBounds(0, scale)
+        for (let foliage of this.leaves) {
+            this.positionLaurel(foliage, scale)
+            this.fitLaurelHeight(foliage, drumBounds, 0, scale)
+            foliage.blades.forEach((leaf, index) => foliage.batch.setMatrixAt(index, leaf.matrix))
+            foliage.batch.instanceMatrix.needsUpdate = true
+        }
+        this.group.visible = true
+    }
+
     resize() {
         let rootRem = parseFloat(getComputedStyle(document.documentElement).fontSize)
         this.pixelScale = Math.min(rootRem, this.stage.canvas.clientWidth / COMPOSITION_WIDTH, this.stage.height / 48)
@@ -154,7 +177,7 @@ export default class Awards {
         this.laurelFitCountdown = 0
     }
 
-    buildDrum() {
+    buildDrum(measureOnly = false) {
         let labels = [...this.element.querySelectorAll('li')]
         let step = 2 * Math.PI / (labels.length * REPEATS)
         this.firstAwardAngle = 3 * step
@@ -172,6 +195,7 @@ export default class Awards {
             let context = canvas.getContext('2d')
             context.font = '500 ' + FONT_SIZE * TEXT_DENSITY + 'px "RT Obligat Radiance", sans-serif'
             this.drumTextHalfWidth = Math.max(this.drumTextHalfWidth, context.measureText(label.textContent).width / (2 * TEXT_DENSITY))
+            if (measureOnly) return
             context.textAlign = 'center'
             context.textBaseline = 'middle'
             context.fillStyle = ink
@@ -201,8 +225,8 @@ export default class Awards {
         })
     }
 
-    buildLaurels() {
-        let loader = new TextureLoader()
+    buildLaurels(loadingManager) {
+        let loader = new TextureLoader(loadingManager)
         let blade = new PlaneGeometry(0, 0, 6, LEAF_OUTLINE_SEGMENTS)
         let texture = loader.load(leafUrl, loaded => {
             if (this.destroyed) return
@@ -656,6 +680,33 @@ export default class Awards {
         return intro
     }
 
+    positionStage(exitProgress = 0) {
+        let camera = this.stage.camera
+        let viewportHeight = 2 * SCENE_DEPTH * Math.tan(MathUtils.degToRad(camera.fov / 2))
+        this.group.position.copy(camera.position)
+        this.group.quaternion.copy(camera.quaternion)
+        this.group.translateZ(-SCENE_DEPTH)
+        this.group.translateY(exitProgress * viewportHeight)
+        this.group.scale.setScalar(viewportHeight * this.pixelScale / this.stage.height)
+        return viewportHeight
+    }
+
+    resizeShadow(scale) {
+        if (scale === this.shadowScale) return
+        this.shadowScale = scale
+        let width = scale * SHADOW_WIDTH
+        Object.assign(this.keyLight.shadow.camera, { left: -width, right: width, top: width, bottom: -width,
+            near: scale, far: scale * 200 })
+        this.keyLight.shadow.camera.updateProjectionMatrix()
+    }
+
+    positionLaurel({ laurel, side }, scale) {
+        let inset = LAUREL_INSET - this.drumEdgeShift(scale)
+        let perspectiveScale = 1 - LAUREL_DEPTH * scale / SCENE_DEPTH
+        laurel.scale.set(side * perspectiveScale, perspectiveScale, perspectiveScale)
+        laurel.position.set(-side * inset * perspectiveScale, -LAUREL_DROP * perspectiveScale, LAUREL_DEPTH)
+    }
+
     update(delta) {
         let progress = this.getScroll() - this.timeline.sections.awards
         let travel = progress - (this.previous ?? progress)
@@ -676,14 +727,9 @@ export default class Awards {
         this.choreographyProgress = previousChoreography + MathUtils.clamp(targetChoreography - previousChoreography, -maxStep, maxStep)
         if (Math.abs(progress - this.choreographyProgress) < AWARDS_SCROLL_SETTLE_DISTANCE) this.choreographyProgress = progress
         this.group.visible = this.choreographyProgress >= INTRO_REVEAL_START
-        let camera = this.stage.camera
-        let viewportHeight = 2 * SCENE_DEPTH * Math.tan(MathUtils.degToRad(camera.fov / 2))
-        this.group.position.copy(camera.position)
-        this.group.quaternion.copy(camera.quaternion)
-        this.group.translateZ(-SCENE_DEPTH)
-        let exitOffset = Math.max(progress - AWARDS_SCROLL_END, 0) * viewportHeight
-        this.group.translateY(exitOffset)
-        this.group.scale.setScalar(viewportHeight * this.pixelScale / this.stage.height)
+        let exitProgress = Math.max(progress - AWARDS_SCROLL_END, 0)
+        let viewportHeight = this.positionStage(exitProgress)
+        let exitOffset = exitProgress * viewportHeight
         let scale = this.group.scale.x
         let intro = this.drumRadius ? this.updateIntro(this.choreographyProgress, viewportHeight, scale) : 0
         let listTravel = Math.max(0, this.choreographyProgress - INTRO_ROLL_END)
@@ -699,18 +745,11 @@ export default class Awards {
             this.drumFadeCenter.value = 0.5 - (drumBounds.top + drumBounds.bottom) * screenScale / 2
             this.drumFadeHalfHeight.value = (drumBounds.top - drumBounds.bottom) * screenScale / 2
         }
-        if (scale !== this.shadowScale) {
-            this.shadowScale = scale
-            let width = scale * SHADOW_WIDTH
-            Object.assign(this.keyLight.shadow.camera, { left: -width, right: width, top: width, bottom: -width,
-                near: scale, far: scale * 200 })
-            this.keyLight.shadow.camera.updateProjectionMatrix()
-        }
+        this.resizeShadow(scale)
         this.velocity = MathUtils.damp(this.velocity, MathUtils.clamp(travel / Math.max(delta, 0.001), -2, 2), 9, delta)
         let pointer = this.stage.pointer
         this.pointerBendX = MathUtils.damp(this.pointerBendX, pointer.mouse ? pointer.x * POINTER_BEND : 0, POINTER_RESPONSE, delta)
         this.pointerBendY = MathUtils.damp(this.pointerBendY, pointer.mouse ? pointer.y * POINTER_BEND : 0, POINTER_RESPONSE, delta)
-        let laurelInset = LAUREL_INSET - this.drumEdgeShift(scale)
         let laurelReveal = this.laurelReveal.value
         let idleMotion = MathUtils.smoothstep(laurelReveal, LAUREL_IDLE_MOTION_START, 1)
         this.laurelFitCountdown -= delta
@@ -718,10 +757,7 @@ export default class Awards {
         if (measureLaurels) this.laurelFitCountdown = LAUREL_FIT_INTERVAL
         for (let foliage of this.leaves) {
             let { batch, blades, buds, budsBatch, growth, laurel, side } = foliage
-            // Compensate perspective so the foreground branches keep their screen-space alignment.
-            let perspectiveScale = 1 - LAUREL_DEPTH * scale / SCENE_DEPTH
-            laurel.scale.set(side * perspectiveScale, perspectiveScale, perspectiveScale)
-            laurel.position.set(-side * laurelInset * perspectiveScale, -LAUREL_DROP * perspectiveScale, LAUREL_DEPTH)
+            this.positionLaurel(foliage, scale)
             let unfoldingWeight = 0
             let visibleLeaves = 0
             blades.forEach((leaf, index) => {

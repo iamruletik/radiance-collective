@@ -33,11 +33,10 @@
     "ease": "easeInOut"
   },
   "halo": {
-    "material": "matcap",
+    "material": "powderOrangePeach",
     "glassReflection": 2.39,
     "metalness": 0.32,
     "frost": 0.52,
-    "samplePage": true,
     "refractionScale": 1,
     "color": "#ffffff",
     "radius": 24,

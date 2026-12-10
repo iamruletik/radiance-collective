@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laurel PNG export</title>
+    <link rel="stylesheet" href="/src/styles/base.css">
+    <style>
+        body {
+            background: repeating-conic-gradient(#e8e8e8 0% 25%, #f7f7f7 0% 50%) 0 0 / 24px 24px;
+        }
+        .laurel-controls {
+            position: fixed;
+            z-index: var(--layer-over-canvas);
+            inset: 16px auto auto 16px;
+        }
+        .laurel-controls button {
+            background: #141414;
+            color: white;
+            padding: 10px 16px;
+            border-radius: 6px;
+        }
+        .laurel-controls button:disabled { opacity: .55; cursor: default; }
+        .laurel-controls p { margin-top: 8px; }
+    </style>
+</head>
+<body>
+    <canvas class="webgl is-visible" aria-label="Laurels preview"></canvas>
+    <div class="laurel-controls">
+        <button type="button" disabled>Export transparent PNG</button>
+        <p role="status"></p>
+    </div>
+    <script type="module" src="/src/laurels.js"></script>
+</body>
+</html>

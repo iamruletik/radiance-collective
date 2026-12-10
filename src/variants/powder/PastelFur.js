@@ -11,7 +11,7 @@ const STRAND_ROOT_DEPTH = 0.012
 const STRAND_LEAN = 0.68
 const STRAND_SEED = 14833
 const STRAND_TAU = Math.PI * 2
-const STRAND_TIP_COLOR = '#fff1db'
+const STRAND_TIP_COLOR = '#f6f6f6'
 const STRAND_HOVER_STRETCH = 0.9
 const STRAND_HOVER_NUDGE = 0.68
 const STRAND_NUDGE_CENTER_SOFTNESS = 7
@@ -54,11 +54,18 @@ export default class PastelFur {
         let tangentWind = STRAND_WIND_DIRECTION.sub(normal.mul(normal.dot(STRAND_WIND_DIRECTION)))
         let gust = sin(root.dot(STRAND_WIND_SPATIAL_RATE).add(time.mul(STRAND_WIND_SPEED)))
         let wind = tangentWind.mul(gust.mul(tipLength).mul(STRAND_WIND_AMOUNT))
-        this.material.positionNode = positionLocal.add(stretch).add(nudge).add(wind)
+        this.root = root
+        this.offset = extension.add(stretch).add(nudge).add(wind)
         this.mesh = new Mesh(new BufferGeometry(), this.material)
         this.mesh.layers.set(layer)
         this.mesh.renderOrder = 1
         this.halo.mesh.add(this.mesh)
+    }
+
+    materialWithCoverage(coverage) {
+        let material = this.material.clone()
+        material.positionNode = this.root.add(this.offset.mul(coverage(this.root)))
+        return material
     }
 
     refresh({ radius, tube }) {

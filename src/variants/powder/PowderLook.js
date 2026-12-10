@@ -1,23 +1,27 @@
-import { Color, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, Vector3 } from 'three/webgpu'
-import { atan, color, cos, float, floor, fract, fwidth, mix, modelViewMatrix, mx_noise_float, normalView, normalViewGeometry, pass, positionLocal, positionView, positionViewDirection, screenCoordinate, screenUV, sin, smoothstep, time, uniform, vec2, vec3, vec4 } from 'three/tsl'
+import { Color, CustomBlending, Matrix4, OneFactor, OneMinusSrcAlphaFactor, Vector2, Vector3 } from 'three/webgpu'
+import { color, cos, float, floor, fract, fwidth, mix, modelViewMatrix, mx_noise_float, normalView, normalViewGeometry, pass, positionLocal, positionView, positionViewDirection, screenCoordinate, sin, smoothstep, time, uniform, vec2, vec3, vec4 } from 'three/tsl'
 import BloomNode from 'three/addons/tsl/display/BloomNode.js'
 import { lensToFov } from '../../core/Stage.js'
 import absolute from './preset.json' with { type: 'json' }
-import GlassBackdrop from './GlassBackdrop.js'
+import { MATERIALS } from './materials.js'
 import FrostedSurface from './FrostedSurface.js'
 import GlassSurface from './GlassSurface.js'
 import HaloPostEffects from './HaloPostEffects.js'
 import PowderForceSurface from './PowderForceSurface.js'
 import SmoothHaloShadow from './SmoothHaloShadow.js'
 import PastelFur from './PastelFur.js'
-import LiquidGlassSurface from './LiquidGlassSurface.js'
 
 const HALO_LAYER = 1
 const POWDER_REVEAL_COLOR = '#ffd395'
-const ABSOLUTE_HOVER_LIGHT = { hoverWhiteRadius: 65, hoverBloomThreshold: 0.28 }
+const MATERIAL_CYCLE_SECONDS = 2.5
+const MATERIAL_ORDER = Object.values(MATERIALS)
+const SWEEP_START = 0.12
+const MAX_CACHED_SHADERS = 48
+const MAX_SWEEP_FRAME_SECONDS = 1 / 24
 const GREEN_HAZE_PRESET = {
     ...absolute,
     greenHaze: true,
+    relativeEffects: true,
     revealColor: '#adff63',
     hoverBloomRadius: 195.75,
     hoverBloomBoost: 1.65,
@@ -42,12 +46,10 @@ const GREEN_HAZE_PRESET = {
     shellSheenColor: '#d0ff9b'
 }
 const PRESETS = {
-    powderAbsolute: { ...absolute, ...ABSOLUTE_HOVER_LIGHT },
-    powderAbsoluteSoft: { ...absolute, ...ABSOLUTE_HOVER_LIGHT, soft: true, revealColor: '#ffe4b4' },
-    powderLightTube: { ...absolute, lightTube: true, revealColor: '#ffeeae', cursorGasTurbulence: 0, cursorGasSpeed: 0 },
     powderOrangePeach: {
         ...absolute,
         orangePeach: true,
+        relativeEffects: true,
         revealColor: '#ffac74',
         bloomStrength: 0,
         bloomThreshold: 0.35,
@@ -56,25 +58,11 @@ const PRESETS = {
         haloShadowSoftness: 12,
         haloShadowY: 8
     },
-    powderOrangeHaze: {
-        ...absolute,
-        orangeHaze: true,
-        revealColor: '#ffd1a3',
-        cursorGasTurbulence: 0,
-        cursorGasSpeed: 0,
-        bloomStrength: 0.1,
-        bloomThreshold: 0.36,
-        exposure: 0.92,
-        haloShadowColor: '#ffffff',
-        haloShadowOpacity: 0.32,
-        haloShadowSoftness: 4
-    },
     powderGreenHaze: GREEN_HAZE_PRESET,
-    powderGreenHazeThin: { ...GREEN_HAZE_PRESET, greenHazeRelief: 'thin' },
     powderIndigoGrain: {
         ...absolute,
         indigoGrain: true,
-        revealColor: '#78c3ff',
+        revealColor: '#909090',
         shellHoverAmount: 0,
         hoverBloomBoost: 0.52,
         hoverBloomRadius: 135,
@@ -86,19 +74,19 @@ const PRESETS = {
         cursorGasSpeed: 0,
         hoverBlur: 35,
         hoverWash: 0.12,
-        hoverWashColor: '#c7dcff',
-        hoverShadowColor: '#4c568e',
+        hoverWashColor: '#dddddd',
+        hoverShadowColor: '#393939',
         hoverShadowOpacity: 0.17,
         hoverShadowY: 7,
         halftoneSize: 3.5,
-        haloShadowColor: '#738fde',
+        haloShadowColor: '#535353',
         haloShadowOpacity: 0.16,
         haloShadowSoftness: 9
     },
     powderPastelDiffusion: {
         ...absolute,
         pastelDiffusion: true,
-        revealColor: '#ffd2da',
+        revealColor: '#e6e6e6',
         lightBackgroundContrast: 0,
         bloomStrength: 0.045,
         bloomThreshold: 0.38,
@@ -109,101 +97,26 @@ const PRESETS = {
         hoverBloomSpill: 0,
         cursorGas: false,
         shellHoverAmount: 0.38,
-        shellBodyColor: '#fff0c1',
-        shellDeepColor: '#ec9ab1',
-        shellInnerColor: '#ffcb98',
-        shellGhostColor: '#eeb8d2',
-        shellSheenColor: '#ffe6c7',
-        haloShadowColor: '#b89ed0',
+        shellBodyColor: '#f2f2f2',
+        shellDeepColor: '#999999',
+        shellInnerColor: '#d8d8d8',
+        shellGhostColor: '#bbbbbb',
+        shellSheenColor: '#e8e8e8',
+        haloShadowColor: '#929292',
         haloShadowOpacity: 0.12,
         haloShadowSoftness: 14
     },
-    powderLiquidGlass: {
+    powderRelative: {
         ...absolute,
-        liquidGlass: true,
-        revealColor: '#ffd5ef',
-        tintColor: '#eef4ff',
-        tintDensity: 0.035,
-        wallThickness: 0.08,
-        ior: 1.42,
-        refractionDepth: 4.8,
-        dispersion: 0.22,
-        blur: 0.42,
-        transmission: 0.96,
-        halftoneMix: 0,
-        glowColor: '#d8dfff',
-        glowHalftone: '#e3e8ff',
-        glowIntensity: 0.04,
-        rimColor: '#f1f3ff',
-        rimPower: 13,
-        rimIntensity: 0.63,
-        causticColor: '#c0ccff',
-        causticIntensity: 0.08,
-        iridescence: 0.47,
-        panelIntensity: 0.72,
-        panelSoftness: 0.12,
-        keyIntensity: 0.8,
-        keySize: 0.18,
-        keySoftness: 0.21,
-        streakIntensity: 0.42,
-        streakWidth: 0.014,
-        streakLength: 0.34,
-        streakAngle: -28,
-        lightBackgroundContrast: 0,
-        bloomStrength: 0.04,
-        bloomThreshold: 0.42,
-        hoverBloomBoost: 0.24,
-        hoverBloomRadius: 145,
-        hoverBloomSpill: 0,
-        cursorGasPush: 0,
-        cursorGasTurbulence: 0,
-        cursorGasSpeed: 0,
-        haloShadowColor: '#a3afd8',
-        haloShadowOpacity: 0.16,
-        haloShadowSoftness: 8,
-        haloShadowY: 3
+        relativeEffects: true,
+        soft: true,
+        hoverWhiteRadius: 65,
+        hoverBloomThreshold: 0.28,
+        revealColor: '#ffe4b4'
     },
-    powderMoltenGlow: {
-        ...absolute,
-        moltenGlow: true,
-        revealColor: '#ffbb57',
-        lightBackgroundContrast: 0,
-        shellHoverAmount: 0,
-        bloomStrength: 0.19,
-        bloomThreshold: 0.35,
-        bloomRadius: 0.55,
-        hoverBloomBoost: 0.48,
-        hoverBloomRadius: 155,
-        hoverBloomSpill: 0,
-        cursorGasRadius: 140,
-        cursorGasPush: 7,
-        cursorGasTurbulence: 0,
-        cursorGasSpeed: 0,
-        haloShadowColor: '#a13716',
-        haloShadowOpacity: 0.12,
-        haloShadowSoftness: 10
-    },
-    powderRelative: { ...absolute, relativeEffects: true },
-    powderPlastic: { ...absolute, relativeEffects: true, plastic: true, revealColor: '#f5bd53' }
+
 }
 
-const SATIN_LIGHT = vec3(-0.4, 0.65, 0.65).normalize()
-const SATIN_AMBIENT = 0.32
-const SATIN_DIFFUSE = 0.58
-const SATIN_SHEEN = 0.18
-const SATIN_EXPONENT = 12
-const TUBE_CENTER_COLOR = '#ff7900'
-const TUBE_EDGE_COLOR = '#ffe4a3'
-const TUBE_GRADIENT_POWER = 1.5
-const HAZE_CORE_COLOR = '#f77b13'
-const HAZE_BODY_COLOR = '#ff9b35'
-const HAZE_HIGHLIGHT_COLOR = '#ffdab5'
-const HAZE_DRIFT_SPEED = 0.28
-const HAZE_DRIFT_AMOUNT = 0.28
-const HAZE_LIGHT_TRANSITION = [0.45, 0.95]
-const HAZE_HIGHLIGHT_TRANSITION = [0.38, 0.92]
-const HAZE_EDGE_BIAS = 0.3
-const HAZE_EDGE_FEATHER = 0.24
 const PEACH_TOP_COLOR = '#f34d0f'
 const PEACH_MIDDLE_COLOR = '#ff923c'
 const PEACH_BOTTOM_COLOR = '#ffd3bd'
@@ -218,16 +131,16 @@ const GREEN_BODY_TRANSITION = [0.08, 0.68]
 const GREEN_EDGE_TRANSITION = [0.26, 0.9]
 const GREEN_LOWER_LIGHT = 0.3
 const GREEN_GRAIN_AMOUNT = 0.035
-const INDIGO_CORE_COLOR = '#252166'
-const INDIGO_BODY_COLOR = '#4145bf'
-const INDIGO_CYAN_COLOR = '#18a9e5'
-const INDIGO_VIOLET_COLOR = '#7253d8'
+const INDIGO_CORE_COLOR = '#151515'
+const INDIGO_BODY_COLOR = '#323232'
+const INDIGO_CYAN_COLOR = '#646464'
+const INDIGO_VIOLET_COLOR = '#464646'
 const INDIGO_EDGE_FEATHER = 0.22
-const PASTEL_BLUE = '#6496cc'
-const PASTEL_LAVENDER = '#a09bc9'
-const PASTEL_YELLOW = '#ffe0a0'
-const PASTEL_CORAL = '#f48d9a'
-const PASTEL_MILK = '#e1dfec'
+const PASTEL_BLUE = '#777777'
+const PASTEL_LAVENDER = '#a2a2a2'
+const PASTEL_YELLOW = '#e8e8e8'
+const PASTEL_CORAL = '#bdbdbd'
+const PASTEL_MILK = '#f2f2f2'
 const PASTEL_GLOW_CENTER = vec2(0.53, 0.36)
 const PASTEL_GLOW_SPREAD = vec2(1.35, 2.1)
 const PASTEL_GLOW_DRIFT = vec2(0.23, 0.15)
@@ -236,23 +149,6 @@ const PASTEL_GLOW_VERTICAL_RATE = 0.73
 const PASTEL_EDGE_FEATHER = 0.22
 const PASTEL_GRAIN_SCALE = 150
 const PASTEL_GRAIN_AMOUNT = 0.026
-const MOLTEN_DARK = '#40140c'
-const MOLTEN_RED = '#a22b06'
-const MOLTEN_AMBER = '#ff9b20'
-const MOLTEN_HOT = '#fff3bf'
-const MOLTEN_FLOW_RATE = 0.4
-const MOLTEN_FLOW_REPEATS = 3
-const MOLTEN_ANGULAR_SPEED = 0.2
-const MOLTEN_WARP_SCALE = 2.4
-const MOLTEN_WARP_AMOUNT = 1.7
-const MOLTEN_CURSOR_HEAT = 0.42
-const MOLTEN_EDGE_FEATHER = 0.16
-const MOLTEN_RIM_TRANSITION = [0.025, 0.6]
-const MOLTEN_CORE_HEAT = 0.27
-const MOLTEN_MIN_FLOW_HEAT = 0.32
-const MOLTEN_HOT_INTENSITY = 1.42
-const MOLTEN_HIGHLIGHT_RANGE = [0.69, 1.06]
-
 function verticalPosition(radius, tube) {
     let center = modelViewMatrix.mul(vec4(0, 0, 0, 1)).y
     let ringX = modelViewMatrix.mul(vec4(1, 0, 0, 0)).y
@@ -277,132 +173,232 @@ export default class PowderLook {
         this.timeline = timeline
         this.settings = settings
         this.effectScale = uniform(1)
-        this.exposure = uniform(1)
         this.revealColor = uniform(new Color())
         this.backdropBloom = uniform(0)
         this.separateShadow = uniform(1)
         this.premultipliedSurface = uniform(0)
         this.cameraCenter = new Vector3()
+        this.sweeps = []
+        this.shaderCache = new Map()
+        this.viewToHalo = uniform(new Matrix4())
+        this.clickHalo = this.clickHalo.bind(this)
         this.pageColor = new Color()
     }
 
     setup() {
         this.refresh()
+        window.addEventListener('click', this.clickHalo)
     }
 
-    refresh() {
+    clickHalo(event) {
+        if (this.halo.sliderSweep.value < 1 || !this.halo.mesh.visible ||
+            event.target.closest?.('button, a, input, select, textarea, dialog, [data-lenis-prevent], .tp-dfwv')) return
+        let { left, top, width, height } = this.stage.canvas.getBoundingClientRect()
+        let { raycaster, ndc } = this.effects
+        ndc.set((event.clientX - left) / width * 2 - 1, 1 - (event.clientY - top) / height * 2)
+        this.stage.camera.updateMatrixWorld()
+        this.halo.mesh.updateWorldMatrix(true, false)
+        raycaster.setFromCamera(ndc, this.stage.camera)
+        let hit = raycaster.intersectObject(this.halo.mesh, false)[0]
+        if (!hit) return
+        let local = this.halo.mesh.worldToLocal(hit.point)
+        let index = MATERIAL_ORDER.indexOf(this.currentMaterial)
+        this.selectMaterial(MATERIAL_ORDER[(index + 1) % MATERIAL_ORDER.length], Math.atan2(local.y, local.x))
+    }
+
+    selectMaterial(material, angle = 0) {
+        if (material === this.currentMaterial || !Object.hasOwn(PRESETS, material)) return
+        // Give a second click on the same spot its own visible front.
+        let last = this.sweeps.at(-1)
+        if (last && Math.cos(angle - last.angle) > 0.9) angle += Math.PI
+        this.sweeps.push({ material, angle, elapsed: 0, progress: SWEEP_START })
+        this.settings.material = material
+        this.refresh(true)
+        this.onSelection?.()
+    }
+
+    refresh(cycling = false) {
+        if (!cycling) {
+            this.sweeps.length = 0
+            this.baseMaterial = this.settings.material
+        }
         let preset = Object.hasOwn(PRESETS, this.settings.material) ? PRESETS[this.settings.material] : null
         if (!preset) {
             this.destroy()
             return
         }
+        this.currentMaterial = this.settings.material
         if (!this.effects) this.activate()
-        if (preset.moltenGlow) {
-            this.moltenGlowSurface ??= this.createMoltenGlowSurface()
-            this.surface = this.moltenGlowSurface
-        } else if (preset.liquidGlass) {
-            this.backdrop ??= new GlassBackdrop(this.stage, this.halo)
-            this.liquidGlassSurface ??= new LiquidGlassSurface(this.backdrop, this.effectScale, this.effects)
-            this.surface = this.liquidGlassSurface
-        } else if (preset.pastelDiffusion) {
-            this.pastelDiffusionSurface ??= this.createPastelDiffusionSurface()
-            this.surface = this.pastelDiffusionSurface
-        } else if (preset.indigoGrain) {
-            this.indigoGrainSurface ??= this.createIndigoGrainSurface()
-            this.surface = this.indigoGrainSurface
-        } else if (preset.greenHaze) {
-            this.greenHazeSurface ??= this.createGreenHazeSurface()
-            this.surface = this.greenHazeSurface
-        } else if (preset.orangePeach) {
-            this.orangePeachSurface ??= this.createOrangePeachSurface()
-            this.surface = this.orangePeachSurface
-        } else if (preset.orangeHaze) {
-            if (!this.orangeHazeSurface) {
-                let facing = normalView.dot(positionViewDirection).abs().saturate()
-                let edge = facing.oneMinus()
-                let phase = time.mul(HAZE_DRIFT_SPEED)
-                let light = vec3(sin(phase).mul(HAZE_DRIFT_AMOUNT).sub(0.65), cos(phase).mul(HAZE_DRIFT_AMOUNT).add(0.75), 0.2).normalize()
-                let lightFacing = normalView.dot(light).mul(0.5).add(0.5)
-                let backlight = smoothstep(...HAZE_LIGHT_TRANSITION, lightFacing)
-                let body = mix(color(HAZE_CORE_COLOR), color(HAZE_BODY_COLOR), backlight)
-                let gradient = smoothstep(...HAZE_HIGHLIGHT_TRANSITION, lightFacing.mul(mix(1 - HAZE_EDGE_BIAS, 1, edge)))
-                let opacity = smoothstep(0, HAZE_EDGE_FEATHER, facing)
-                let finish = { color: mix(body, color(HAZE_HIGHLIGHT_COLOR).div(this.exposure), gradient), backdrop: vec3(0), opacity }
-                this.orangeHazeSurface = new PowderForceSurface({ refresh: () => finish }, null, false)
-            }
-            this.surface = this.orangeHazeSurface
-        } else if (preset.lightTube) {
-            if (!this.lightTubeSurface) {
-                let edge = normalView.dot(positionViewDirection).abs().saturate().oneMinus().pow(TUBE_GRADIENT_POWER)
-                let finish = { color: mix(color(TUBE_CENTER_COLOR), color(TUBE_EDGE_COLOR), edge), backdrop: vec3(0), opacity: float(1) }
-                this.lightTubeSurface = new PowderForceSurface({ refresh: () => finish }, null, false)
-            }
-            this.surface = this.lightTubeSurface
-        } else if (preset.plastic) {
-            if (!this.plasticSurface) {
-                let diffuse = normalView.dot(SATIN_LIGHT).saturate().mul(SATIN_DIFFUSE).add(SATIN_AMBIENT)
-                let halfway = SATIN_LIGHT.add(positionViewDirection).normalize()
-                let highlight = normalView.dot(halfway).saturate().pow(SATIN_EXPONENT).mul(SATIN_SHEEN)
-                let finish = { color: color(preset.tintColor).mul(diffuse).add(highlight), backdrop: vec3(0), opacity: float(1) }
-                this.plasticSurface = new PowderForceSurface({ refresh: () => finish })
-            }
-            this.surface = this.plasticSurface
-        } else if (preset.soft) {
-            this.softSurface ??= new PowderForceSurface(new GlassSurface(null, new FrostedSurface(), this.effectScale), null, false)
-            this.surface = this.softSurface
-        } else {
-            this.backdrop ??= new GlassBackdrop(this.stage, this.halo)
-            this.glassSurface ??= new PowderForceSurface(new GlassSurface(this.backdrop, new FrostedSurface(), this.effectScale))
-            this.surface = this.glassSurface
-        }
-        this.preset = {
-            ...preset,
-            reflectionStrength: this.settings.glassReflection ?? preset.reflectionStrength,
-            metalAmount: preset.indigoGrain || preset.pastelDiffusion || preset.moltenGlow ? 0 : this.settings.metalness ?? preset.metalAmount,
-            roughness: this.settings.frost ?? preset.roughness,
-            refractionScale: this.settings.refractionScale ?? 1
-        }
-        let surface = this.surface.refresh(this.preset, this.halo.settings)
-        if (preset.pastelDiffusion) {
-            this.pastelFur ??= new PastelFur(this.halo, surface.color, this.surface, HALO_LAYER)
+        if (!this.finishes) this.setupFinishes()
+        let finish = this.finishes.get(this.currentMaterial)
+        this.preset = finish.preset
+        this.surface = finish.controller
+        if (!cycling) {
+            for (let entry of this.finishes.values()) entry.controller.refresh(entry.preset, this.halo.settings)
             this.pastelFur.refresh(this.halo.settings)
-        } else if (this.pastelFur) {
-            this.pastelFur.destroy()
-            this.pastelFur = null
         }
-        this.halo.setGreenHazeRelief(preset.greenHaze ? preset.greenHazeRelief ?? 'broad' : null)
+        this.visibleMaterials = new Set([this.baseMaterial, ...this.sweeps.map(sweep => sweep.material)])
+        this.shaders = this.shadersFor(this.baseMaterial, this.sweeps.map(sweep => sweep.material))
+        this.halo.mesh.material = this.shaders.material
+        this.pastelFur.mesh.visible = !!this.shaders.fur
+        if (this.shaders.fur) this.pastelFur.mesh.material = this.shaders.fur
+        this.effects.indigoOutput = this.shaders.grain
+        this.sweeps.forEach((sweep, index) => {
+            let slot = this.shaders.slots[index]
+            slot.direction.value.set(Math.cos(sweep.angle), Math.sin(sweep.angle))
+            slot.progress.value = sweep.progress
+        })
         this.shadow.refresh(preset)
         this.shadow.opacity.value = preset.haloShadowOpacity
-        let featheredEdge = preset.orangeHaze || preset.orangePeach || preset.greenHaze || preset.indigoGrain || preset.pastelDiffusion || preset.moltenGlow
+        let featheredEdge = preset.orangePeach || preset.greenHaze || preset.indigoGrain || preset.pastelDiffusion
         this.separateShadow.value = featheredEdge ? 0 : 1
         this.premultipliedSurface.value = featheredEdge ? 1 : 0
-        this.effects.refresh(preset)
+        let hasGrain = this.visibleMaterials.has('powderIndigoGrain')
+        let grain = PRESETS.powderIndigoGrain
+        this.effects.refresh(hasGrain ? { ...preset, indigoGrain: true, halftoneSize: grain.halftoneSize, hoverBlur: grain.hoverBlur } : preset)
         this.effects.baseBloom.value = preset.bloomStrength
         this.bloom.radius.value = preset.bloomRadius
         this.bloom.threshold.value = preset.bloomThreshold
         this.bloom.smoothWidth.value = preset.bloomSoftKnee
 
+        this.revealColor.value.set(preset.revealColor ?? POWDER_REVEAL_COLOR)
+    }
+
+    setupFinishes() {
+        let controllers = {
+            powderOrangePeach: this.createOrangePeachSurface(),
+            powderRelative: new PowderForceSurface(new GlassSurface(null, new FrostedSurface(), this.effectScale), null, false),
+            powderGreenHaze: this.createGreenHazeSurface(),
+            powderIndigoGrain: this.createIndigoGrainSurface(),
+            powderPastelDiffusion: this.createPastelDiffusionSurface()
+        }
         let background = getComputedStyle(document.body).backgroundColor
         this.pageColor.setStyle(background === 'rgba(0, 0, 0, 0)' ? getComputedStyle(document.documentElement).backgroundColor : background)
         let luminance = this.pageColor.r * 0.2126 + this.pageColor.g * 0.7152 + this.pageColor.b * 0.0722
-        this.exposure.value = 1 - luminance * preset.lightBackgroundContrast * 0.65
         this.backdropBloom.value = 1 - luminance
-        this.revealColor.value.set(preset.revealColor ?? POWDER_REVEAL_COLOR)
+        this.finishes = new Map(MATERIAL_ORDER.map(id => {
+            let preset = { ...PRESETS[id] }
+            preset.reflectionStrength = this.settings.glassReflection ?? preset.reflectionStrength
+            preset.metalAmount = preset.indigoGrain || preset.pastelDiffusion ? 0 : this.settings.metalness ?? preset.metalAmount
+            preset.roughness = this.settings.frost ?? preset.roughness
+            preset.refractionScale = this.settings.refractionScale ?? 1
+            let controller = controllers[id]
+            let surface = controller.refresh(preset, this.halo.settings)
+            let exposure = (1 - luminance * preset.lightBackgroundContrast * 0.65) * (preset.exposure ?? 1)
+            let tint = surface.color.mul(exposure)
+            if (preset.soft) tint = tint.add(surface.backdrop)
+            if (preset.pastelDiffusion) this.pastelFur = new PastelFur(this.halo, surface.color, controller, HALO_LAYER)
+            return [id, { controller, preset, tint, opacity: surface.opacity }]
+        }))
+    }
 
-        let samplePage = (preset.liquidGlass || this.surface === this.glassSurface) && (this.settings.samplePage ?? true)
-        if (this.activeSurface === surface && this.samplePage === samplePage) return
-        let { material, reveal } = this.halo
-        let sweep = this.halo.materialSweep
-        this.activeSurface = surface
-        this.samplePage = samplePage
+    front(sweep, point = positionLocal) {
+        let cosine = sweep.direction.x
+        let sine = sweep.direction.y
+        let rotated = vec3(point.x.mul(cosine).add(point.y.mul(sine)), point.y.mul(cosine).sub(point.x.mul(sine)), point.z)
+        return this.halo.sweep(sweep.progress, rotated)
+    }
+
+    shadersFor(baseId, destinations) {
+        let key = [baseId, ...destinations].join('/')
+        let cached = this.shaderCache.get(key)
+        if (cached) {
+            this.shaderCache.delete(key)
+            this.shaderCache.set(key, cached)
+            return cached
+        }
+        let material = this.halo.material.clone()
+        let { reveal, materialSweep, sliderInk } = this.halo
+        let base = this.finishes.get(baseId)
+        let slots = destinations.map(material => ({
+            material, direction: uniform(new Vector2(1, 0)), progress: uniform(SWEEP_START)
+        }))
+        let coverage = (id, point) => {
+            let weight = float(baseId === id ? 1 : 0)
+            for (let slot of slots) weight = mix(weight, slot.material === id ? 1 : 0, this.front(slot, point).covered)
+            return weight
+        }
+        let includes = id => baseId === id || destinations.includes(id)
+        let tint = base.tint
+        let opacity = base.opacity
+        for (let sweep of slots) {
+            let finish = this.finishes.get(sweep.material)
+            let { covered, edge } = this.front(sweep)
+            let glow = color(finish.preset.revealColor ?? POWDER_REVEAL_COLOR).mul(reveal.edgeIntensity)
+            tint = mix(tint, finish.tint, covered).add(glow.mul(edge))
+            opacity = mix(opacity, finish.opacity, covered)
+        }
+        if (this.halo.reliefTexture) this.halo.setupRelief(material, includes('powderGreenHaze') ? coverage('powderGreenHaze') : null)
+        let swept = tint.mul(materialSweep.covered).add(this.revealColor.mul(reveal.edgeIntensity).mul(materialSweep.edge))
         material.colorNode = vec3(0)
-        let surfaceColor = surface.color.mul(this.exposure).mul(preset.exposure ?? 1)
-        if (samplePage || preset.soft) surfaceColor = surfaceColor.add(surface.backdrop)
-        let sweptColor = surfaceColor.mul(sweep.covered).add(this.revealColor.mul(reveal.edgeIntensity).mul(sweep.edge))
-        material.emissiveNode = mix(sweptColor, vec3(1), this.halo.sliderInk)
-        material.opacityNode = mix(1, surface.opacity, sweep.covered)
+        material.emissiveNode = mix(swept, vec3(1), sliderInk)
+        material.opacityNode = mix(1, opacity, materialSweep.covered)
         material.transparent = true
-        material.needsUpdate = true
+        let fur = includes('powderPastelDiffusion')
+            ? this.pastelFur.materialWithCoverage(root => coverage('powderPastelDiffusion', root)) : null
+        let grain = includes('powderIndigoGrain') ? this.effects.buildGrainOutput(viewPosition =>
+            coverage('powderIndigoGrain', this.viewToHalo.mul(vec4(viewPosition, 1)).xyz)) : null
+        let shaders = { material, slots, fur, grain }
+        this.shaderCache.set(key, shaders)
+        if (this.shaderCache.size > MAX_CACHED_SHADERS) {
+            let oldest = this.shaderCache.keys().next().value
+            this.disposeShaders(this.shaderCache.get(oldest))
+            this.shaderCache.delete(oldest)
+        }
+        return shaders
+    }
+
+    disposeShaders(shaders) {
+        shaders.material.dispose()
+        shaders.fur?.dispose()
+        shaders.grain?.material.dispose()
+    }
+
+    async warmTransitions() {
+        await this.halo.loaded
+        // The initial preview can render before the slider relief texture is ready.
+        for (let shaders of this.shaderCache.values()) this.disposeShaders(shaders)
+        this.shaderCache.clear()
+        this.refresh(true)
+        let { renderer, camera, scene } = this.stage
+        for (let index = 0; index < MATERIAL_ORDER.length; index++) {
+            let base = MATERIAL_ORDER[index]
+            let destinations = []
+            for (let depth = 0; depth <= 2; depth++) {
+                let shaders = this.shadersFor(base, destinations)
+                let mesh = this.halo.mesh
+                let fur = this.pastelFur.mesh
+                let previousTarget = renderer.getRenderTarget()
+                let previousLayers = camera.layers.mask
+                let previousMaterial = mesh.material
+                let previousFur = fur.material
+                let previousVisibility = fur.visible
+                let compilation
+                try {
+                    mesh.material = shaders.material
+                    fur.visible = !!shaders.fur
+                    if (shaders.fur) fur.material = shaders.fur
+                    camera.layers.set(HALO_LAYER)
+                    renderer.setRenderTarget(this.haloPass.renderTarget)
+                    compilation = renderer.compileAsync(mesh, camera, scene)
+                } finally {
+                    renderer.setRenderTarget(previousTarget)
+                    camera.layers.mask = previousLayers
+                    mesh.material = previousMaterial
+                    fur.material = previousFur
+                    fur.visible = previousVisibility
+                }
+                await compilation
+                if (shaders.grain) {
+                    // QuadMesh installs its fullscreen vertex shader only inside render().
+                    let fullscreenVertex
+                    shaders.grain.render({ render: quad => { fullscreenVertex = quad.material.vertexNode } })
+                    shaders.grain.material.vertexNode = fullscreenVertex
+                    await renderer.compileAsync(shaders.grain, shaders.grain.camera)
+                }
+                destinations.push(MATERIAL_ORDER[(index + depth + 1) % MATERIAL_ORDER.length])
+            }
+        }
     }
 
     createOrangePeachSurface() {
@@ -457,27 +453,6 @@ export default class PowderLook {
         let dye = mix(body, edge, smoothstep(0.28, 0.98, rim))
         let opacity = smoothstep(0, INDIGO_EDGE_FEATHER, facing)
         let finish = { color: dye, backdrop: vec3(0), opacity }
-        return new PowderForceSurface({ refresh: () => finish }, null, false)
-    }
-
-    createMoltenGlowSurface() {
-        let { cursor, screen, gasAmount, gasRadius } = this.effects
-        let point = positionLocal.div(this.halo.radius.max(0.001))
-        let phase = time.mul(MOLTEN_FLOW_RATE)
-        let drift = vec3(cos(phase), sin(phase), sin(phase.mul(0.63)))
-        let warp = mx_noise_float(point.mul(MOLTEN_WARP_SCALE).add(drift.mul(0.34))).mul(MOLTEN_WARP_AMOUNT)
-        let angle = atan(point.y, point.x)
-        let flow = angle.sub(time.mul(MOLTEN_ANGULAR_SPEED)).mul(MOLTEN_FLOW_REPEATS).add(point.z.mul(4.2)).add(warp)
-        let cursorDistance = screenUV.sub(cursor).mul(screen).length()
-        let cursorHeat = smoothstep(0, gasRadius, cursorDistance).oneMinus().mul(gasAmount).mul(MOLTEN_CURSOR_HEAT)
-        let facing = normalViewGeometry.dot(positionViewDirection).abs().saturate()
-        let rimWeight = smoothstep(...MOLTEN_RIM_TRANSITION, facing.oneMinus())
-        let flowHeat = mix(MOLTEN_MIN_FLOW_HEAT, 1, sin(flow).mul(0.5).add(0.5))
-        let heat = flowHeat.add(cursorHeat).mul(mix(MOLTEN_CORE_HEAT, 1, rimWeight))
-        let red = mix(color(MOLTEN_DARK), color(MOLTEN_RED), smoothstep(0.12, 0.55, heat))
-        let amber = mix(red, color(MOLTEN_AMBER), smoothstep(0.42, 0.81, heat))
-        let light = mix(amber, color(MOLTEN_HOT).mul(MOLTEN_HOT_INTENSITY), smoothstep(...MOLTEN_HIGHLIGHT_RANGE, heat))
-        let finish = { color: light, backdrop: vec3(0), opacity: smoothstep(0, MOLTEN_EDGE_FEATHER, facing) }
         return new PowderForceSurface({ refresh: () => finish }, null, false)
     }
 
@@ -547,7 +522,11 @@ export default class PowderLook {
 
         stage.renderScene = () => {
             if (stage.renderer.getRenderTarget() !== null) return this.originalRenderScene()
-            if (this.samplePage) this.backdrop.render()
+            if (this.effects.settings.indigoGrain) {
+                mesh.updateWorldMatrix(true, false)
+                stage.camera.updateMatrixWorld()
+                this.viewToHalo.value.copy(mesh.matrixWorld).invert().multiply(stage.camera.matrixWorld)
+            }
             this.shadow.render()
             this.effects.output.render(stage.renderer)
         }
@@ -555,6 +534,16 @@ export default class PowderLook {
     }
 
     update(delta) {
+        for (let [index, sweep] of this.sweeps.entries()) {
+            sweep.elapsed += Math.min(delta, MAX_SWEEP_FRAME_SECONDS)
+            let fraction = Math.min(1, sweep.elapsed / MATERIAL_CYCLE_SECONDS)
+            sweep.progress = SWEEP_START + (1 - SWEEP_START) * fraction * (2 - fraction)
+            this.shaders.slots[index].progress.value = sweep.progress
+        }
+        if (this.sweeps[0]?.progress >= 1) {
+            while (this.sweeps[0]?.progress >= 1) this.baseMaterial = this.sweeps.shift().material
+            this.refresh(true)
+        }
         this.effectScale.value = 1
         let hero = this.timeline.anchored.rest
         if (this.preset.relativeEffects && hero) {
@@ -570,7 +559,8 @@ export default class PowderLook {
             }
         }
         this.effects.update(delta, this.halo.reveal.progress.value >= 1 && this.halo.sliderSweep.value >= 1)
-        this.surface.advance?.(delta, this.effects)
+        for (let id of this.visibleMaterials) this.finishes.get(id).controller.advance(delta, this.effects)
+        if (this.visibleMaterials.size > 1) this.surface.advance(0, this.effects)
         if (this.preset.hoverBloomThreshold !== undefined) {
             let hover = this.surface.hover.value
             this.bloom.threshold.value = this.preset.bloomThreshold * (1 - hover) + this.preset.hoverBloomThreshold * hover
@@ -579,33 +569,23 @@ export default class PowderLook {
 
     destroy() {
         if (!this.effects) return
+        window.removeEventListener('click', this.clickHalo)
         this.stage.remove(this)
         this.stage.renderScene = this.originalRenderScene
         this.halo.mesh.layers.mask = this.originalLayers
         Object.assign(this.halo.material, this.originalShading, { needsUpdate: true })
-        this.halo.setGreenHazeRelief(null)
+        this.halo.mesh.material = this.halo.material
+        for (let shaders of this.shaderCache.values()) this.disposeShaders(shaders)
+        this.shaderCache.clear()
         this.pastelFur?.destroy()
         this.pastelFur = null
         this.effects.destroy()
         this.shadow.destroy()
-        this.backdrop?.dispose()
         this.bloom.dispose()
         this.scenePass.dispose()
         this.haloPass.dispose()
         this.effects = null
-        this.backdrop = null
-        this.glassSurface = null
-        this.plasticSurface = null
-        this.lightTubeSurface = null
-        this.orangeHazeSurface = null
-        this.orangePeachSurface = null
-        this.greenHazeSurface = null
-        this.indigoGrainSurface = null
-        this.pastelDiffusionSurface = null
-        this.liquidGlassSurface = null
-        this.moltenGlowSurface = null
-        this.softSurface = null
+        this.finishes = null
         this.surface = null
-        this.activeSurface = null
     }
 }
