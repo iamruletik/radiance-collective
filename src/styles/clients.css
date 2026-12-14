@@ -3,6 +3,47 @@
     height: calc(var(--clients-length, 8) * 100vh);
 }
 
+.projects {
+    pointer-events: none;
+}
+
+.projects__intro {
+    position: fixed;
+    z-index: 0;
+    inset: auto 2.4rem 8rem;
+    transform: translateY(var(--projects-title-lift, 0px));
+    text-align: center;
+    font: 200 7.2rem/.95 'Editorial New', serif;
+    letter-spacing: -.03em;
+}
+.projects__intro [data-line] { display: inline-block; }
+
+.projects__caption {
+    position: fixed;
+    z-index: var(--layer-over-canvas);
+    top: 20rem;
+    left: 50%;
+    width: max-content;
+    max-width: 94vw;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    display: grid;
+    font: 500 max(1.7rem, 17px)/1.1 'RT Obligat Radiance', sans-serif;
+    letter-spacing: -.03em;
+}
+.projects__caption-line { display: block; overflow: hidden; padding-block: .2em; margin-block: -.2em; }
+.projects__caption-line > span { display: block; }
+
+.project-cursor {
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 30;
+    pointer-events: none;
+}
+.project-cursor[data-difference] { mix-blend-mode: difference; }
+.project-cursor img { position: absolute; max-width: none; height: auto; transform: translate(-50%, -50%); }
+html[data-project-cursor], html[data-project-cursor] * { cursor: none !important; }
+
 /* One column as wide as the widest block, so the halo box below can size from it */
 .clients__stage {
     position: sticky;
@@ -23,6 +64,7 @@
 
 .clients__item { visibility: hidden; }
 .clients__item.is-active { visibility: visible; }
+.clients__item--projects.is-active { visibility: hidden; }
 .clients__item span { display: block; }
 
 /* Box the 3D halo grows into, see the `clients` pose. The hole is 74% of the ring's width (radius 20, tube 3),
@@ -49,20 +91,24 @@
 
 .clients__title {
     padding-bottom: 2.4rem;
-    font-size: 6rem;
+    font-family: 'Helvetica Now Display', sans-serif;
+    font-weight: 400;
+    font-size: 1.6rem;
     line-height: 1;
     letter-spacing: -0.03em;
 }
 
 .clients__lead {
     padding-bottom: 4rem;
-    font-size: 2.4rem;
-    line-height: 1.1;
+    font-family: 'Editorial New', serif;
+    font-weight: 200;
+    font-size: 4.8rem;
+    line-height: 0.9;
     letter-spacing: -0.01em;
 }
 
 .clients__text {
-    font-size: max(1.6rem, 16px);
-    line-height: 1.2;
+    font-size: 2rem;
+    line-height: 1.4;
     letter-spacing: -0.01em;
 }

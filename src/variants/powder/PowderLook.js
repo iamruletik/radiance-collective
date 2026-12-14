@@ -1,5 +1,5 @@
 import { Color, CustomBlending, Matrix4, OneFactor, OneMinusSrcAlphaFactor, Vector2, Vector3 } from 'three/webgpu'
-import { color, cos, float, floor, fract, fwidth, mix, modelViewMatrix, mx_noise_float, normalView, normalViewGeometry, pass, positionLocal, positionView, positionViewDirection, screenCoordinate, sin, smoothstep, time, uniform, vec2, vec3, vec4 } from 'three/tsl'
+import { color, float, floor, fract, mix, modelViewMatrix, normalView, normalViewGeometry, pass, positionLocal, positionView, positionViewDirection, screenCoordinate, smoothstep, uniform, vec2, vec3, vec4 } from 'three/tsl'
 import BloomNode from 'three/addons/tsl/display/BloomNode.js'
 import { lensToFov } from '../../core/Stage.js'
 import absolute from './preset.json' with { type: 'json' }
@@ -9,7 +9,6 @@ import GlassSurface from './GlassSurface.js'
 import HaloPostEffects from './HaloPostEffects.js'
 import PowderForceSurface from './PowderForceSurface.js'
 import SmoothHaloShadow from './SmoothHaloShadow.js'
-import PastelFur from './PastelFur.js'
 
 const HALO_LAYER = 1
 const POWDER_REVEAL_COLOR = '#ffd395'
@@ -83,29 +82,6 @@ const PRESETS = {
         haloShadowOpacity: 0.16,
         haloShadowSoftness: 9
     },
-    powderPastelDiffusion: {
-        ...absolute,
-        pastelDiffusion: true,
-        revealColor: '#e6e6e6',
-        lightBackgroundContrast: 0,
-        bloomStrength: 0.045,
-        bloomThreshold: 0.38,
-        hoverBloomBoost: 0.42,
-        hoverBloomRadius: 238,
-        hoverMetalRadius: 154,
-        hoverMetalSoftness: 0.9,
-        hoverBloomSpill: 0,
-        cursorGas: false,
-        shellHoverAmount: 0.38,
-        shellBodyColor: '#f2f2f2',
-        shellDeepColor: '#999999',
-        shellInnerColor: '#d8d8d8',
-        shellGhostColor: '#bbbbbb',
-        shellSheenColor: '#e8e8e8',
-        haloShadowColor: '#929292',
-        haloShadowOpacity: 0.12,
-        haloShadowSoftness: 14
-    },
     powderRelative: {
         ...absolute,
         relativeEffects: true,
@@ -136,19 +112,6 @@ const INDIGO_BODY_COLOR = '#323232'
 const INDIGO_CYAN_COLOR = '#646464'
 const INDIGO_VIOLET_COLOR = '#464646'
 const INDIGO_EDGE_FEATHER = 0.22
-const PASTEL_BLUE = '#777777'
-const PASTEL_LAVENDER = '#a2a2a2'
-const PASTEL_YELLOW = '#e8e8e8'
-const PASTEL_CORAL = '#bdbdbd'
-const PASTEL_MILK = '#f2f2f2'
-const PASTEL_GLOW_CENTER = vec2(0.53, 0.36)
-const PASTEL_GLOW_SPREAD = vec2(1.35, 2.1)
-const PASTEL_GLOW_DRIFT = vec2(0.23, 0.15)
-const PASTEL_GLOW_DRIFT_RATE = 0.42
-const PASTEL_GLOW_VERTICAL_RATE = 0.73
-const PASTEL_EDGE_FEATHER = 0.22
-const PASTEL_GRAIN_SCALE = 150
-const PASTEL_GRAIN_AMOUNT = 0.026
 function verticalPosition(radius, tube) {
     let center = modelViewMatrix.mul(vec4(0, 0, 0, 1)).y
     let ringX = modelViewMatrix.mul(vec4(1, 0, 0, 0)).y
@@ -235,13 +198,10 @@ export default class PowderLook {
         this.surface = finish.controller
         if (!cycling) {
             for (let entry of this.finishes.values()) entry.controller.refresh(entry.preset, this.halo.settings)
-            this.pastelFur.refresh(this.halo.settings)
         }
         this.visibleMaterials = new Set([this.baseMaterial, ...this.sweeps.map(sweep => sweep.material)])
         this.shaders = this.shadersFor(this.baseMaterial, this.sweeps.map(sweep => sweep.material))
         this.halo.mesh.material = this.shaders.material
-        this.pastelFur.mesh.visible = !!this.shaders.fur
-        if (this.shaders.fur) this.pastelFur.mesh.material = this.shaders.fur
         this.effects.indigoOutput = this.shaders.grain
         this.sweeps.forEach((sweep, index) => {
             let slot = this.shaders.slots[index]
@@ -250,7 +210,7 @@ export default class PowderLook {
         })
         this.shadow.refresh(preset)
         this.shadow.opacity.value = preset.haloShadowOpacity
-        let featheredEdge = preset.orangePeach || preset.greenHaze || preset.indigoGrain || preset.pastelDiffusion
+        let featheredEdge = preset.orangePeach || preset.greenHaze || preset.indigoGrain
         this.separateShadow.value = featheredEdge ? 0 : 1
         this.premultipliedSurface.value = featheredEdge ? 1 : 0
         let hasGrain = this.visibleMaterials.has('powderIndigoGrain')
@@ -269,8 +229,7 @@ export default class PowderLook {
             powderOrangePeach: this.createOrangePeachSurface(),
             powderRelative: new PowderForceSurface(new GlassSurface(null, new FrostedSurface(), this.effectScale), null, false),
             powderGreenHaze: this.createGreenHazeSurface(),
-            powderIndigoGrain: this.createIndigoGrainSurface(),
-            powderPastelDiffusion: this.createPastelDiffusionSurface()
+            powderIndigoGrain: this.createIndigoGrainSurface()
         }
         let background = getComputedStyle(document.body).backgroundColor
         this.pageColor.setStyle(background === 'rgba(0, 0, 0, 0)' ? getComputedStyle(document.documentElement).backgroundColor : background)
@@ -279,7 +238,7 @@ export default class PowderLook {
         this.finishes = new Map(MATERIAL_ORDER.map(id => {
             let preset = { ...PRESETS[id] }
             preset.reflectionStrength = this.settings.glassReflection ?? preset.reflectionStrength
-            preset.metalAmount = preset.indigoGrain || preset.pastelDiffusion ? 0 : this.settings.metalness ?? preset.metalAmount
+            preset.metalAmount = preset.indigoGrain ? 0 : this.settings.metalness ?? preset.metalAmount
             preset.roughness = this.settings.frost ?? preset.roughness
             preset.refractionScale = this.settings.refractionScale ?? 1
             let controller = controllers[id]
@@ -287,7 +246,6 @@ export default class PowderLook {
             let exposure = (1 - luminance * preset.lightBackgroundContrast * 0.65) * (preset.exposure ?? 1)
             let tint = surface.color.mul(exposure)
             if (preset.soft) tint = tint.add(surface.backdrop)
-            if (preset.pastelDiffusion) this.pastelFur = new PastelFur(this.halo, surface.color, controller, HALO_LAYER)
             return [id, { controller, preset, tint, opacity: surface.opacity }]
         }))
     }
@@ -328,17 +286,15 @@ export default class PowderLook {
             tint = mix(tint, finish.tint, covered).add(glow.mul(edge))
             opacity = mix(opacity, finish.opacity, covered)
         }
-        if (this.halo.reliefTexture) this.halo.setupRelief(material, includes('powderGreenHaze') ? coverage('powderGreenHaze') : null)
+        if (includes('powderGreenHaze')) this.halo.setupRelief(material, coverage('powderGreenHaze'))
         let swept = tint.mul(materialSweep.covered).add(this.revealColor.mul(reveal.edgeIntensity).mul(materialSweep.edge))
         material.colorNode = vec3(0)
         material.emissiveNode = mix(swept, vec3(1), sliderInk)
         material.opacityNode = mix(1, opacity, materialSweep.covered)
         material.transparent = true
-        let fur = includes('powderPastelDiffusion')
-            ? this.pastelFur.materialWithCoverage(root => coverage('powderPastelDiffusion', root)) : null
         let grain = includes('powderIndigoGrain') ? this.effects.buildGrainOutput(viewPosition =>
             coverage('powderIndigoGrain', this.viewToHalo.mul(vec4(viewPosition, 1)).xyz)) : null
-        let shaders = { material, slots, fur, grain }
+        let shaders = { material, slots, grain }
         this.shaderCache.set(key, shaders)
         if (this.shaderCache.size > MAX_CACHED_SHADERS) {
             let oldest = this.shaderCache.keys().next().value
@@ -350,7 +306,6 @@ export default class PowderLook {
 
     disposeShaders(shaders) {
         shaders.material.dispose()
-        shaders.fur?.dispose()
         shaders.grain?.material.dispose()
     }
 
@@ -367,17 +322,12 @@ export default class PowderLook {
             for (let depth = 0; depth <= 2; depth++) {
                 let shaders = this.shadersFor(base, destinations)
                 let mesh = this.halo.mesh
-                let fur = this.pastelFur.mesh
                 let previousTarget = renderer.getRenderTarget()
                 let previousLayers = camera.layers.mask
                 let previousMaterial = mesh.material
-                let previousFur = fur.material
-                let previousVisibility = fur.visible
                 let compilation
                 try {
                     mesh.material = shaders.material
-                    fur.visible = !!shaders.fur
-                    if (shaders.fur) fur.material = shaders.fur
                     camera.layers.set(HALO_LAYER)
                     renderer.setRenderTarget(this.haloPass.renderTarget)
                     compilation = renderer.compileAsync(mesh, camera, scene)
@@ -385,8 +335,6 @@ export default class PowderLook {
                     renderer.setRenderTarget(previousTarget)
                     camera.layers.mask = previousLayers
                     mesh.material = previousMaterial
-                    fur.material = previousFur
-                    fur.visible = previousVisibility
                 }
                 await compilation
                 if (shaders.grain) {
@@ -454,40 +402,6 @@ export default class PowderLook {
         let opacity = smoothstep(0, INDIGO_EDGE_FEATHER, facing)
         let finish = { color: dye, backdrop: vec3(0), opacity }
         return new PowderForceSurface({ refresh: () => finish }, null, false)
-    }
-
-    createPastelDiffusionSurface() {
-        let radius = uniform(1)
-        let tube = uniform(1)
-        let center = modelViewMatrix.mul(vec4(0, 0, 0, 1)).x
-        let span = modelViewMatrix.mul(vec4(1, 0, 0, 0)).xyz.length().mul(radius.add(tube))
-        let horizontal = positionView.x.sub(center).div(span.max(0.0001))
-        let vertical = verticalPosition(radius, tube)
-        let phase = time.mul(PASTEL_GLOW_DRIFT_RATE)
-        let drift = vec2(sin(phase), cos(phase.mul(PASTEL_GLOW_VERTICAL_RATE))).mul(PASTEL_GLOW_DRIFT)
-        let glowCenter = PASTEL_GLOW_CENTER.add(drift)
-        let glowOffset = vec2(horizontal, vertical).sub(glowCenter).mul(PASTEL_GLOW_SPREAD)
-        let warmth = glowOffset.dot(glowOffset).negate().exp()
-        let base = mix(color(PASTEL_LAVENDER), color(PASTEL_BLUE), smoothstep(0.15, 0.9, vertical))
-        let warm = mix(color(PASTEL_YELLOW), color(PASTEL_CORAL), smoothstep(0.18, 0.94, horizontal.sub(drift.x)))
-        let facing = normalViewGeometry.dot(positionViewDirection).abs().saturate()
-        let edge = smoothstep(0.16, 0.94, facing.oneMinus())
-        let surfaceColor = mix(mix(base, warm, warmth), color(PASTEL_MILK), edge.mul(0.7))
-        let grainPosition = positionLocal.div(radius).mul(PASTEL_GRAIN_SCALE)
-        let grainFade = smoothstep(0.4, 1.1, fwidth(grainPosition).length()).oneMinus()
-        let grain = mx_noise_float(grainPosition, PASTEL_GRAIN_AMOUNT).mul(grainFade)
-        let finish = {
-            color: surfaceColor.add(grain).max(0),
-            backdrop: vec3(0),
-            opacity: smoothstep(0, PASTEL_EDGE_FEATHER, facing)
-        }
-        return new PowderForceSurface({
-            refresh(settings, geometry) {
-                radius.value = geometry.radius
-                tube.value = geometry.tube
-                return finish
-            }
-        }, null, false)
     }
 
     activate() {
@@ -577,8 +491,6 @@ export default class PowderLook {
         this.halo.mesh.material = this.halo.material
         for (let shaders of this.shaderCache.values()) this.disposeShaders(shaders)
         this.shaderCache.clear()
-        this.pastelFur?.destroy()
-        this.pastelFur = null
         this.effects.destroy()
         this.shadow.destroy()
         this.bloom.dispose()

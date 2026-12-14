@@ -7,7 +7,8 @@ export default class Intro {
         this.preloader = preloader
         this.settings = settings.reveal
         this.reveals = [...element.querySelectorAll('[data-reveal]')].map(block => ({
-            animation: block.dataset.reveal === 'blob'
+            block,
+            animation: block.hasAttribute('data-split-lines') ? null : block.dataset.reveal === 'blob'
                 ? new BlobReveal(block, settings.preloader.revealDuration)
                 : new BlurReveal(block, settings.reveal),
             afterHeader: block.dataset.reveal === 'after-header'
@@ -17,6 +18,15 @@ export default class Intro {
     }
 
     async setup() {
+        if (this.reveals.some(({ block }) => block.hasAttribute('data-split-lines'))) {
+            await document.fonts.ready
+            if (this.destroyed) return
+            for (let reveal of this.reveals) {
+                if (!reveal.block.hasAttribute('data-split-lines')) continue
+                this.splitLines(reveal.block)
+                reveal.animation = new BlurReveal(reveal.block, this.settings)
+            }
+        }
         this.reveals.forEach(({ animation, afterHeader }) => {
             if (!afterHeader) animation.setup()
         })
@@ -36,9 +46,32 @@ export default class Intro {
         })
     }
 
+    splitLines(block) {
+        let text = block.textContent
+        let textNode = block.firstChild
+        let words = [...text.matchAll(/\S+/g)]
+        let range = document.createRange()
+        let lines = []
+        for (let word of words) {
+            range.setStart(textNode, word.index)
+            range.setEnd(textNode, word.index + word[0].length)
+            let top = range.getBoundingClientRect().top
+            let line = lines.at(-1)
+            if (!line || Math.abs(line.top - top) > 1) {
+                lines.push({ top, start: word.index, end: word.index + word[0].length })
+            } else line.end = word.index + word[0].length
+        }
+        block.replaceChildren(...lines.map(({ start, end }) => {
+            let line = document.createElement('span')
+            line.setAttribute('data-line', '')
+            line.textContent = text.slice(start, end)
+            return line
+        }))
+    }
+
     destroy() {
         this.destroyed = true
         this.revealTimers.forEach(timer => clearTimeout(timer))
-        this.reveals.forEach(({ animation }) => animation.destroy())
+        this.reveals.forEach(({ animation }) => animation?.destroy())
     }
 }

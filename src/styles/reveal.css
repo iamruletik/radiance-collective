@@ -13,9 +13,11 @@
 
 /* Let glyphs overhang the mask without moving the headline in the flex layout. */
 .blob-reveal-active {
-    --blob-reveal-bleed: 0.8rem;
+    --blob-reveal-bleed: 0.12em;
     padding-inline: var(--blob-reveal-bleed);
     margin-inline: calc(-1 * var(--blob-reveal-bleed));
+    padding-block: 0.35em;
+    margin-block: -0.35em;
 }
 
 /* Hidden until BlurReveal has parked the lines, so text never flashes before JS runs */

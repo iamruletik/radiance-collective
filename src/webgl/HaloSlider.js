@@ -1,19 +1,29 @@
-import { Group, Mesh, PlaneGeometry, MeshBasicNodeMaterial, TextureLoader, SRGBColorSpace, DoubleSide, Vector2, Matrix4, Raycaster, MathUtils } from 'three/webgpu'
-import { uniform, uv, vec3, cos, sin, positionLocal, texture } from 'three/tsl'
+import { Group, Mesh, PlaneGeometry, MeshBasicNodeMaterial, TextureLoader, Texture, CanvasTexture, SRGBColorSpace, DoubleSide, Vector2, Vector3, Matrix4, Raycaster, MathUtils } from 'three/webgpu'
+import { uniform, uv, vec3, cos, sin, mix, positionLocal, texture } from 'three/tsl'
 import { easeReveal } from '../core/revealEase.js'
+import { PROJECTS, PROJECT_ASSET_PATH } from './projects.js'
+import BlurReveal from '../components/BlurReveal.js'
+import settings from '../settings.json'
 
 const { smootherstep, damp, clamp, inverseLerp } = MathUtils
 const TAU = Math.PI * 2
 
-//Slide images in file-name order, reused round the ring when there are more panels than images
-const SLIDES = Object.entries(import.meta.glob('/assets/images/slider/*.{jpg,png,webp}', { query: '?url', import: 'default', eager: true }))
-    .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
-    .map(([, url]) => url)
+const ENTRY_ROTATION = 2.63
+const EXIT_ROTATION = 2.63
+const OPENING_ANGLE = -Math.PI / 2 - TAU / PROJECTS.length * 1.5 + .24
+const CURSOR_INTERVAL = 300
+const CURSOR_SCALE = .6
+const VIDEO_MAX_WIDTH = 1280
+const CAPTION_EXIT_DURATION = 170
+const CAPTION_ENTER_DURATION = 240
+const CAPTION_LINE_DELAY = 30
+const TEXTURE_EDGE_INSET = 1
+const INTRO_BOTTOM_REM = 8
+const INTRO_REVEAL_PORTION = .15
+const IMAGE_RETRY_DELAY = 1000
+const IMAGE_MAX_ATTEMPTS = 3
+const PANEL_WIDTH_SCALE = 1.2
 
-//Ring of curved image panels sharing the halo's axis and radius, stacked on top of the ring along that axis
-//Parented to the halo so it follows its position and tilt. The camera sits inside it in the near pose
-//Scroll turns it exactly once between fading in and fading out, so every slide passes. Hovering a slide widens it, the rest make room
-//It also drives the halo's text relief, burning it in as the slider arrives
 export default class HaloSlider {
     constructor(halo, settings, stage, getScroll) {
         this.halo = halo
@@ -25,56 +35,202 @@ export default class HaloSlider {
         this.raycaster = new Raycaster()
         this.toLocal = new Matrix4()
         this.pointer = new Vector2()
+        this.captionPoint = new Vector3()
         this.textures = []
+        this.videos = []
+        this.cursorFrames = []
+        this.cursorIndex = -1
+        this.cursorFrame = 0
+        this.cursorElapsed = 0
+        this.captionVersion = 0
+        this.captionAnimations = []
+        this.destroyed = false
         this.panels = []
         this.hovered = -1
         this.focus = 0
         this.shift = 0
     }
 
-    //Textures exist at once so panels can be built, images fill in on arrival
     setup() {
-        const loads = SLIDES.map(url => new Promise((resolve, reject) => {
-            const map = this.loader.load(url, resolve, undefined, reject)
-            map.colorSpace = SRGBColorSpace
-            this.textures.push(map)
-        }))
-        this.loaded = Promise.all(loads).then(() => this.panels.forEach(panel => this.fit(panel)))
+        this.maps = PROJECTS.map(project => {
+            let cover = this.createMedia(project.cover)
+            let hover = project.hover ? this.createMedia(project.hover) : cover
+            return { cover, hover }
+        })
         this.halo.mesh.add(this.group)
         this.refresh()
         this.hide()
     }
 
-    //For the preloader: images downloaded, uploaded to the GPU and the panels compiled, so the slider's first frame has nothing left to do
-    async preload() {
-        const { renderer, camera, scene } = this.stage
-        await this.loaded
-        this.textures.forEach(map => renderer.initTexture(map))
-        this.panels.forEach(panel => panel.mesh.material.opacity = 0)
-        this.group.visible = true
-        await renderer.compileAsync(this.group, camera, scene)
-        this.group.visible = false
+    createMedia(file) {
+        let url = PROJECT_ASSET_PATH + file
+        if (!file.endsWith('.mp4')) {
+            let map = new Texture()
+            map.colorSpace = SRGBColorSpace
+            this.textures.push(map)
+            this.images ??= []
+            this.images.push({ url, map })
+            return map
+        }
+
+        let video = document.createElement('video')
+        video.muted = true
+        video.loop = true
+        video.playsInline = true
+        video.preload = 'auto'
+        video.crossOrigin = 'anonymous'
+        let canvas = document.createElement('canvas')
+        canvas.width = canvas.height = 1
+        let context = canvas.getContext('2d', { alpha: false })
+        let map = new CanvasTexture(canvas)
+        map.colorSpace = SRGBColorSpace
+        map.generateMipmaps = false
+        map.minFilter = map.magFilter
+        let media = { url, video, canvas, context, map, lastTime: -1 }
+        video.addEventListener('loadeddata', () => {
+            if (!this.destroyed) this.updateVideoFrame(media)
+        })
+        video.addEventListener('error', () => console.warn('Project video failed to load', url))
+        this.videos.push(media)
+        this.textures.push(map)
+        return map
+    }
+
+    load() {
+        if (this.loading) return this.loading
+        if (this.destroyed) return Promise.reject(new Error('Project slider was destroyed'))
+        this.loading = Promise.all([
+            ...this.images.map(media => this.loadImage(media)),
+            ...this.videos.map(media => this.loadVideo(media))
+        ]).then(() => {
+            this.panels.forEach(panel => this.fit(panel))
+        })
+        return this.loading
+    }
+
+    loadImage(media, attempt = 1) {
+        return new Promise((resolve, reject) => {
+            this.loader.load(media.url, loaded => {
+                if (this.destroyed) {
+                    loaded.dispose()
+                    reject(new Error('Project slider was destroyed'))
+                    return
+                }
+                media.map.image = loaded.image
+                media.map.needsUpdate = true
+                media.map.userData.ready = true
+                loaded.dispose()
+                this.stage.renderer.initTexture(media.map)
+                resolve()
+            }, undefined, error => {
+                if (this.destroyed || attempt >= IMAGE_MAX_ATTEMPTS) {
+                    reject(new Error(`Project image failed to load: ${media.url}`, { cause: error }))
+                    return
+                }
+                setTimeout(() => {
+                    this.loadImage(media, attempt + 1).then(resolve, reject)
+                }, IMAGE_RETRY_DELAY)
+            })
+        })
+    }
+
+    loadVideo(media) {
+        return new Promise((resolve, reject) => {
+            let { video, url } = media
+            let cleanup = () => {
+                video.removeEventListener('loadeddata', onLoaded)
+                video.removeEventListener('error', onError)
+            }
+            let onLoaded = () => {
+                cleanup()
+                try {
+                    this.updateVideoFrame(media)
+                    if (!media.map.userData.ready) throw new Error('The first video frame is unavailable')
+                    this.stage.renderer.initTexture(media.map)
+                    resolve()
+                } catch (error) {
+                    reject(error)
+                }
+            }
+            let onError = () => {
+                cleanup()
+                reject(new Error(`Project video failed to load: ${url}`))
+            }
+            video.addEventListener('loadeddata', onLoaded)
+            video.addEventListener('error', onError)
+            video.src = url
+            video.load()
+        })
+    }
+
+    mount(content) {
+        this.unmount()
+        this.element = content.querySelector('.projects')
+        if (!this.element) return
+        this.intro = this.element.querySelector('.projects__intro')
+        this.caption = this.element.querySelector('.projects__caption')
+        this.introReveal = new BlurReveal(this.intro, settings.reveal)
+        this.introReveal.setup()
+        this.cursor = document.createElement('div')
+        this.cursor.className = 'project-cursor'
+        this.cursor.setAttribute('aria-hidden', 'true')
+        this.cursorFrames = PROJECTS.map(project => project.cursor.map(file => {
+            let image = document.createElement('img')
+            image.alt = ''
+            image.hidden = true
+            image.src = PROJECT_ASSET_PATH + file
+            image.addEventListener('load', () => {
+                image.style.width = `${image.naturalWidth / 20 * CURSOR_SCALE}rem`
+            }, { once: true })
+            this.cursor.append(image)
+            return image
+        }))
+        document.body.append(this.cursor)
+    }
+
+    unmount() {
+        this.setHovered(-1)
+        this.captionVersion++
+        this.captionAnimations.forEach(animation => animation.cancel())
+        this.captionAnimations = []
+        this.introReveal?.destroy()
+        this.introReveal = null
+        this.introVisible = false
+        this.cursor?.remove()
+        this.cursor = null
+        this.cursorFrames = []
+        this.element = null
+        this.intro = null
+        this.caption = null
     }
 
     refresh() {
-        const { panelCount, height, offset } = this.settings
+        const { height, panelGap } = this.settings
         this.clear()
-        this.panels = Array.from({ length: panelCount }, (_, index) => this.createPanel(this.textures[index % this.textures.length]))
-        this.group.position.z = -(this.halo.settings.tube + offset + height / 2) //Negative local Z is screen-up in the near pose, so the band sits on top of the ring
+        this.panels = this.maps.map(({ cover, hover }, index) => this.createPanel(cover, hover, PROJECTS[index]))
+        let gap = this.halo.settings.radius * panelGap
+        this.group.position.z = -(this.halo.settings.tube + gap + height / 2)
         this.layout(0)
     }
 
     //Helpers
-    //A flat strip bent onto the ring in the vertex shader, so its arc and crop can change every frame without new geometry
-    createPanel(map) {
-        const { radius } = this.halo.settings
-        const { height, panelSegments } = this.settings
-        const panel = { map, start: uniform(0), arc: uniform(0), uvScale: uniform(new Vector2(1, 1)), uvOffset: uniform(new Vector2()), weight: 1 }
+    get trackRadius() {
+        let panelShare = TAU / PROJECTS.length
+        let gap = this.settings.panelGap
+        return this.halo.settings.radius * (PANEL_WIDTH_SCALE * (panelShare - gap) + gap) / panelShare
+    }
 
-        const material = new MeshBasicNodeMaterial({ side: DoubleSide, transparent: true })
+    //A flat strip bent onto the ring in the vertex shader, so its arc and crop can change every frame without new geometry
+    createPanel(map, hoverMap, project) {
+        let radius = this.trackRadius
+        const { height, panelSegments } = this.settings
+        const panel = { map, project, hoverMix: uniform(0), start: uniform(0), arc: uniform(0), uvScale: uniform(new Vector2(1, 1)), uvOffset: uniform(new Vector2()), weight: 1 }
+
+        const material = new MeshBasicNodeMaterial({ side: DoubleSide })
         const angle = panel.start.add(uv().x.mul(panel.arc))
         material.positionNode = vec3(cos(angle).mul(radius), sin(angle).mul(radius), positionLocal.y.mul(height))
-        material.colorNode = texture(map, uv().mul(panel.uvScale).add(panel.uvOffset))
+        let cardUv = uv().mul(panel.uvScale).add(panel.uvOffset)
+        material.colorNode = hoverMap === map ? texture(map, cardUv) : mix(texture(map, cardUv), texture(hoverMap, cardUv), panel.hoverMix)
 
         panel.mesh = new Mesh(new PlaneGeometry(1, 1, panelSegments, 1), material)
         panel.mesh.frustumCulled = false //Its bounds are the flat strip's, not the bent one's
@@ -85,6 +241,7 @@ export default class HaloSlider {
     //Shares the circle by weight. The hovered panel eases wider, the rest narrower, and the focused panel's centre stays put
     layout(delta) {
         const { panelGap, expand, expandSmoothing } = this.settings
+        let trackGap = panelGap * this.halo.settings.radius / this.trackRadius
         this.panels.forEach((panel, index) => panel.weight = delta ? damp(panel.weight, index == this.hovered ? expand : 1, expandSmoothing, delta) : 1)
 
         const total = this.panels.reduce((sum, panel) => sum + panel.weight, 0)
@@ -96,8 +253,8 @@ export default class HaloSlider {
         this.shift = delta ? damp(this.shift, shift, expandSmoothing, delta) : shift
 
         this.panels.forEach((panel, index) => {
-            panel.start.value = starts[index] + this.shift + panelGap / 2
-            panel.arc.value = Math.max(shares[index] - panelGap, 0.01)
+            panel.start.value = starts[index] + this.shift + trackGap / 2
+            panel.arc.value = Math.max(shares[index] - trackGap, 0.01)
             this.fit(panel)
         })
     }
@@ -105,11 +262,20 @@ export default class HaloSlider {
     //Crops the image like object-fit: cover on the panel's current arc. Seen from inside the ring images can come out mirrored, flipX / flipY correct it
     fit(panel) {
         const { height, flipX, flipY } = this.settings
-        const panelAspect = this.halo.settings.radius * panel.arc.value / height
-        const imageAspect = panel.map.image ? panel.map.image.width / panel.map.image.height : panelAspect
-        const visibleX = Math.min(1, panelAspect / imageAspect), visibleY = Math.min(1, imageAspect / panelAspect)
+        const panelAspect = this.trackRadius * panel.arc.value / height
+        const imageWidth = panel.map.image?.videoWidth || panel.map.image?.width || 0
+        const imageHeight = panel.map.image?.videoHeight || panel.map.image?.height || 0
+        const imageAspect = imageWidth && imageHeight ? imageWidth / imageHeight : panelAspect
+        const visibleX = Math.max(0, Math.min(1, panelAspect / imageAspect) - (imageWidth > 2 ? 2 * TEXTURE_EDGE_INSET / imageWidth : 0))
+        const visibleY = Math.max(0, Math.min(1, imageAspect / panelAspect) - (imageHeight > 2 ? 2 * TEXTURE_EDGE_INSET / imageHeight : 0))
         panel.uvScale.value.set(flipX ? -visibleX : visibleX, flipY ? -visibleY : visibleY)
-        panel.uvOffset.value.set((1 + (flipX ? visibleX : -visibleX)) / 2, (1 + (flipY ? visibleY : -visibleY)) / 2)
+        let cropAnchor = panel.project.cropAnchor ?? .5
+        let verticalMargin = imageHeight > 2 ? TEXTURE_EDGE_INSET / imageHeight : 0
+        let verticalSpace = 1 - 2 * verticalMargin - visibleY
+        let verticalOffset = flipY
+            ? 1 - verticalMargin - verticalSpace * cropAnchor
+            : verticalMargin + verticalSpace * cropAnchor
+        panel.uvOffset.value.set((1 + (flipX ? visibleX : -visibleX)) / 2, verticalOffset)
     }
 
     //Which panel the mouse is over: the pointer ray against the band's cylinder, in the band's own space
@@ -119,7 +285,7 @@ export default class HaloSlider {
 
         this.raycaster.setFromCamera(this.pointer.set(pointer.x, -pointer.y), camera)
         const { origin, direction } = this.raycaster.ray.applyMatrix4(this.toLocal.copy(this.group.matrixWorld).invert())
-        const { radius } = this.halo.settings
+        let radius = this.trackRadius
         const a = direction.x ** 2 + direction.y ** 2
         const b = 2 * (origin.x * direction.x + origin.y * direction.y)
         const root = Math.sqrt(b * b - 4 * a * (origin.x ** 2 + origin.y ** 2 - radius ** 2))
@@ -127,16 +293,99 @@ export default class HaloSlider {
         for (const distance of [(-b - root) / (2 * a), (-b + root) / (2 * a)]) {
             if (!(distance > 0) || Math.abs(origin.z + direction.z * distance) > this.settings.height / 2) continue
             const angle = Math.atan2(origin.y + direction.y * distance, origin.x + direction.x * distance)
-            return this.panels.findIndex(panel => ((angle - panel.start.value) % TAU + TAU) % TAU < panel.arc.value)
+            return this.panels.findIndex(panel => panel.mesh.visible && ((angle - panel.start.value) % TAU + TAU) % TAU < panel.arc.value)
         }
         return -1
     }
 
     setHovered(index) {
-        if (index == this.hovered) return
+        if (index === this.hovered) return
         this.hovered = index
         if (index >= 0) this.focus = index
-        document.body.style.cursor = index >= 0 ? 'pointer' : ''
+        document.documentElement.toggleAttribute('data-project-cursor', index >= 0 && !!this.cursor)
+        this.updateCaption()
+        this.cursorFrames[this.cursorIndex]?.forEach(image => { image.hidden = true })
+        this.cursorIndex = index
+        this.cursorFrame = 0
+        this.cursorElapsed = 0
+        if (index >= 0 && this.cursorFrames[index]) this.cursorFrames[index][0].hidden = false
+        this.cursor?.toggleAttribute('data-difference', !!PROJECTS[index]?.difference)
+    }
+
+    async updateCaption() {
+        let caption = this.caption
+        if (!caption) return
+        let version = ++this.captionVersion
+        this.captionAnimations.forEach(animation => animation.cancel())
+        this.captionAnimations = []
+        let reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+        let lines = [...caption.querySelectorAll('.projects__caption-line > span')]
+        if (lines.length && !reducedMotion) {
+            this.captionAnimations = lines.map((line, index) => line.animate(
+                [{ transform: getComputedStyle(line).transform }, { transform: 'translateY(140%)' }],
+                { duration: CAPTION_EXIT_DURATION, delay: index * CAPTION_LINE_DELAY, easing: 'cubic-bezier(.4, 0, .8, 1)', fill: 'both' }
+            ))
+            await Promise.allSettled(this.captionAnimations.map(animation => animation.finished))
+        }
+        if (version !== this.captionVersion || caption !== this.caption) return
+        caption.replaceChildren()
+        let project = PROJECTS[this.hovered]
+        caption.hidden = !project
+        if (!project) return
+        for (let [index, text] of project.caption.split('\n').entries()) {
+            let mask = document.createElement('span')
+            let line = document.createElement('span')
+            mask.className = 'projects__caption-line'
+            line.textContent = text
+            mask.append(line)
+            caption.append(mask)
+            if (!reducedMotion) this.captionAnimations.push(line.animate(
+                [{ transform: 'translateY(140%)' }, { transform: 'translateY(0)' }],
+                { duration: CAPTION_ENTER_DURATION, delay: index * CAPTION_LINE_DELAY, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' }
+            ))
+        }
+    }
+
+    updateCursor(delta) {
+        if (this.hovered < 0 || !this.cursor) return
+        let frames = this.cursorFrames[this.hovered]
+        this.cursorElapsed += delta * 1000
+        if (frames.length > 1 && this.cursorElapsed >= CURSOR_INTERVAL) {
+            frames[this.cursorFrame].hidden = true
+            this.cursorFrame = (this.cursorFrame + 1) % frames.length
+            frames[this.cursorFrame].hidden = false
+            this.cursorElapsed %= CURSOR_INTERVAL
+        }
+        let { pointer } = this.stage
+        this.cursor.style.transform = `translate(${(pointer.x + 1) * innerWidth / 2}px, ${(pointer.y + 1) * innerHeight / 2}px)`
+    }
+
+    updateVideos(playing) {
+        if (this.videosPlaying !== playing) {
+            this.videosPlaying = playing
+            for (let { video } of this.videos) {
+                if (playing) video.play().catch(() => {})
+                else video.pause()
+            }
+        }
+        if (!playing) return
+        for (let media of this.videos) this.updateVideoFrame(media)
+    }
+
+    updateVideoFrame(media) {
+        let { video, canvas, context, map } = media
+        if (!context || video.readyState < 2 || !video.videoWidth || media.lastTime === video.currentTime) return
+        let width = Math.min(VIDEO_MAX_WIDTH, video.videoWidth)
+        let height = Math.max(1, Math.round(width * video.videoHeight / video.videoWidth))
+        if (canvas.width !== width || canvas.height !== height) {
+            map.dispose()
+            canvas.width = width
+            canvas.height = height
+        }
+        context.drawImage(video, 0, 0, width, height)
+        map.needsUpdate = true
+        map.userData.ready = true
+        media.lastTime = video.currentTime
     }
 
     clear() {
@@ -146,21 +395,64 @@ export default class HaloSlider {
 
     //Animation
     update(delta) {
-        const { fadeIn, fadeOut, materialOut, materialIn } = this.settings
+        const { fadeIn, fadeOut, materialOut, materialIn, introStart } = this.settings
         const scroll = this.getScroll()
         const concealed = easeReveal(clamp(inverseLerp(materialOut.start, materialOut.end, scroll), 0, 1))
         const restored = easeReveal(clamp(inverseLerp(materialIn.start, materialIn.end, scroll), 0, 1))
         this.halo.sliderSweep.value = 1 - concealed + restored
         this.halo.relief.lettering.value = scroll >= materialOut.start ? 1 - restored : 0
 
-        const visibility = this.visibility = smootherstep(scroll, fadeIn.start, fadeIn.end) * (1 - smootherstep(scroll, fadeOut.start, fadeOut.end))
-        this.group.visible = visibility > 0.001
-        if (!this.group.visible) return this.setHovered(-1)
+        let enter = smootherstep(scroll, fadeIn.start, fadeIn.end)
+        let exit = smootherstep(scroll, fadeOut.start, fadeOut.end)
+        let orbit = clamp(inverseLerp(fadeIn.end, fadeOut.start, scroll), 0, 1)
+        this.visibility = scroll > fadeIn.start && scroll < fadeOut.end ? 1 : 0
+        this.group.visible = !!this.visibility
+        if (this.intro) {
+            let headingVisible = scroll >= introStart && scroll < fadeOut.end
+            if (headingVisible !== this.introVisible) {
+                this.introVisible = headingVisible
+                this.intro.hidden = !headingVisible
+                this.introLeaving = false
+                if (headingVisible) this.introReveal.playIn()
+                else this.introReveal.setup()
+            }
+            let headingLeaving = scroll >= fadeIn.start
+            if (headingVisible && headingLeaving !== this.introLeaving) {
+                this.introLeaving = headingLeaving
+                let { rise, blur, duration, stagger, outDuration, outStagger } = settings.reveal
+                this.introReveal.play(
+                    { transform: `translateY(${headingLeaving ? rise : 0}%)` },
+                    { filter: `blur(${headingLeaving ? blur : 0}px)` },
+                    { duration: headingLeaving ? outDuration : duration, gap: headingLeaving ? outStagger : stagger }
+                )
 
-        this.group.rotation.z = clamp(inverseLerp(fadeIn.end, fadeOut.start, scroll), 0, 1) * TAU //One full turn while fully shown
-        this.setHovered(this.pick())
+            }
+            let moveStart = introStart + (fadeIn.start - introStart) * INTRO_REVEAL_PORTION
+            let progress = clamp(inverseLerp(moveStart, fadeIn.start, scroll), 0, 1)
+            if (headingVisible && (this.introViewportHeight !== this.stage.height || this.introViewportWidth !== window.innerWidth)) {
+                this.introViewportHeight = this.stage.height
+                this.introViewportWidth = window.innerWidth
+                let bottom = parseFloat(getComputedStyle(document.documentElement).fontSize) * INTRO_BOTTOM_REM
+                this.introTravel = Math.max(0, this.stage.height / 2 - bottom - this.intro.offsetHeight / 2)
+            }
+            this.intro.style.setProperty('--projects-title-lift', `${-progress * (this.introTravel ?? 0)}px`)
+        }
+        this.updateVideos(this.group.visible)
+        if (!this.group.visible) {
+            this.setHovered(-1)
+            return
+        }
+
+        this.group.rotation.z = OPENING_ANGLE + (1 - enter) * ENTRY_ROTATION - orbit * TAU - exit * EXIT_ROTATION
         this.layout(delta)
-        this.panels.forEach(panel => panel.mesh.material.opacity = visibility)
+        this.group.updateWorldMatrix(true, false)
+        this.panels.forEach((panel, index) => {
+            let angle = this.group.rotation.z + (index + .5) / this.panels.length * TAU
+            panel.mesh.visible = angle < Math.PI / 2 && angle > -Math.PI * 1.5
+            panel.hoverMix.value = damp(panel.hoverMix.value, index === this.hovered ? 1 : 0, this.settings.expandSmoothing, delta)
+        })
+        this.setHovered(this.pick())
+        this.updateCursor(delta)
     }
 
     hide() {
@@ -169,11 +461,16 @@ export default class HaloSlider {
         this.halo.sliderSweep.value = 1
         this.halo.relief.lettering.value = 0
         this.setHovered(-1)
+        this.updateVideos(false)
+        if (this.intro) this.intro.hidden = true
     }
 
     destroy() {
+        this.destroyed = true
         this.hide()
+        this.unmount()
         this.clear()
+        this.videos.forEach(({ video }) => { video.pause(); video.removeAttribute('src'); video.load() })
         this.textures.forEach(map => map.dispose())
         this.group.removeFromParent()
     }

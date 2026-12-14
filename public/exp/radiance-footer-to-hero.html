@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:,">
+    <title>Footer → Hero — Radiance</title>
+    <link rel="stylesheet" href="./radiance-footer-to-hero/assets/FooterToHero.css">
+    <script type="module" src="./radiance-footer-to-hero/assets/footer-preview.js"></script>
+</head>
+<body class="flip-page">
+<header class="header">
+    <a class="header__logo" href="#top">
+        <span class="header__name">Radiance</span>
+        <span class="header__tagline">Design Collective</span>
+    </a>
+</header>
+
+    <main>
+        <div class="home">
+            <section class="hero" id="top" data-component="intro">
+                <h1 class="hero__headline" data-reveal>
+                    <span class="hero__name" data-line>Radiance</span>
+                    <span class="hero__tagline" data-line>Design Collective</span>
+                </h1>
+
+                <div class="hero__offset" aria-hidden="true">
+                    <div class="hero__halo" data-mask-anchor="hero"></div>
+                </div>
+
+                <p class="hero__description" data-reveal>
+                    <span class="hero__line" data-line><u>branding</u></span>
+                    <span class="hero__line" data-line><u>&amp; digital.</u></span>
+                    <span class="hero__line" data-line>we ask questions,</span>
+                    <span class="hero__line" data-line><u>explore</u><span class="hero__media hero__reel"><img src="./radiance-footer-to-hero/assets/story-reel-tile.png" alt=""><span aria-hidden="true">▶</span></span><u>deeply</u>,</span>
+                    <span class="hero__line" data-line>and create</span>
+                    <span class="hero__line" data-line><img class="hero__media" src="./radiance-footer-to-hero/assets/story-together.png" alt="">together.</span>
+                </p>
+
+                <span class="hero__about" data-reveal><span data-line>(About us) →</span></span>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer closing" id="contact" aria-labelledby="footer-title">
+        <div class="closing__stage">
+            <h2 id="footer-title" class="closing__title">
+                <span class="closing__share">Let’s share</span>
+                <strong class="closing__name">Radiance</strong>
+                <span class="closing__together">together</span>
+            </h2>
+            <span class="closing__about">About</span>
+            <span class="closing__mark" aria-hidden="true">!26</span>
+            <div class="closing__halo" data-mask-anchor="footer" aria-hidden="true"></div>
+            <a class="closing__story" href="mailto:hello@radiance.family">(Tell us your story) →</a>
+            <a class="closing__email" href="mailto:hello@radiance.family">hello@radiance.family</a>
+            <p class="closing__note">Different in our perspectives, consistent in our approach,<br> and collaborative throughout the process.</p>
+        </div>
+    </footer>
+
+    <div class="return-hero" aria-hidden="true" inert></div>
+</body>
+</html>

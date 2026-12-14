@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>About → Home — Radiance</title>
+<script>
+  const mode = new URLSearchParams(location.search).get("mode");
+  if (mode === "about" || mode === "arrival") document.documentElement.dataset.transitionMode = mode;
+</script>
+<style>
+@font-face{font-family:"EN Light";src:url(./assets/EditorialNew-Light.ttf)format("truetype")}
+@font-face{font-family:"EN Ultralight";src:url(./assets/EditorialNew-Ultralight.ttf)format("truetype")}
+html,body{margin:0;height:100%;overflow:hidden;background:#f3f2f1}
+.page{position:fixed;inset:0;overflow:hidden}
+.about{background:#f3f2f1;z-index:1}
+.hero{background:#f3f3f3;z-index:2;visibility:hidden}
+.hero-menu{position:absolute;top:calc(14 * 100vw / 1440);right:calc(14 * 100vw / 1440);width:calc(37 * 100vw / 1440);height:auto}
+@media (max-width:768px){.hero-menu{top:3.59vw;right:3.48vw;width:9.2vw}}
+
+.art{position:absolute;left:0;top:0;width:1440px;transform-origin:0 0}
+.art>*{position:absolute;margin:0;color:#000}
+.cx{transform:translateX(-50%)}
+.t-light{font-family:"EN Light",serif;font-weight:normal}
+.round{overflow:hidden}
+.round img{position:absolute;max-width:none}
+.u{text-decoration:underline;text-decoration-thickness:3.5%;text-decoration-skip-ink:none}
+canvas.nimbus{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+video.ref{position:fixed;left:0;top:50%;width:100vw;transform:translateY(-50%);z-index:4;pointer-events:none;mix-blend-mode:multiply;opacity:.45;display:none}
+.dbg{position:fixed;left:12px;bottom:12px;z-index:10;font:12px/1.5 -apple-system,system-ui,sans-serif;background:rgba(255,255,255,.92);border:1px solid #ddd;border-radius:8px;padding:8px 10px;display:grid;gap:2px;min-width:250px}
+.dbg label{display:flex;gap:6px;align-items:center}
+.dbg input[type=range]{flex:1}
+.dbg #info{font-family:ui-monospace,monospace;font-size:11px;color:#555;white-space:pre}
+html[data-transition-mode], html[data-transition-mode] body{background:transparent}
+[data-transition-mode] #oldPage, [data-transition-mode] .dbg, [data-transition-mode] .ref, [data-transition-mode] .hero-menu{display:none}
+
+@media (max-width: 760px) {
+  [data-transition-mode] #newPage .art {
+    width: 100%; transform: none !important;
+    --copy-top: calc(50svh + max(65px, 17vw));
+    --copy-size: min(14.5vw, 65px);
+    --copy-step: calc(.9 * var(--copy-size));
+    --tile: min(14vw, 56px);
+  }
+  [data-transition-mode] .hero-wordmark {
+    top: 13svh !important; left: 50% !important; width: min(68vw, 343px) !important; height: auto !important;
+  }
+  [data-transition-mode] .hero-tagline {
+    top: calc(13svh + min(19vw, 98px)) !important; font-size: min(8vw, 41px) !important;
+  }
+  [data-transition-mode] :is(.hero-copy, .hero-more, .hero-create) {
+    left: 50% !important; font-size: var(--copy-size) !important; letter-spacing: -.03em !important;
+  }
+  [data-transition-mode] .hero-copy { top: var(--copy-top) !important; width: 100% !important; }
+  [data-transition-mode] .hero-more {
+    top: calc(var(--copy-top) + 3.2 * var(--copy-step)) !important;
+    display: grid; grid-template-columns: 1fr calc(var(--tile) + 8px) 1fr;
+    width: 100%; font-size: min(12.5vw, 55px) !important;
+  }
+  [data-transition-mode] .hero-more > :first-child { justify-self: end; }
+  [data-transition-mode] .hero-more > :last-child { grid-column: 3; justify-self: start; }
+  [data-transition-mode] .hero-create { top: calc(var(--copy-top) + 4.35 * var(--copy-step)) !important; }
+  [data-transition-mode] :is(.hero-reel, .hero-together) {
+    width: var(--tile) !important; height: calc(1.2 * var(--tile)) !important; border-radius: 12% !important;
+  }
+  [data-transition-mode] .hero-reel { top: calc(var(--copy-top) + 2.98 * var(--copy-step)) !important; left: 50% !important; }
+  [data-transition-mode] .hero-play {
+    top: calc(var(--copy-top) + 3.02 * var(--copy-step)) !important;
+    left: calc(50% + .32 * var(--tile)) !important; width: min(3vw, 16px) !important; height: auto !important;
+  }
+  [data-transition-mode] .hero-together { top: calc(var(--copy-top) + 5.2 * var(--copy-step)) !important; left: 19.5% !important; }
+}
+</style>
+</head>
+<body>
+<!-- Old page (Figma 7167:6570, About) -->
+<section class="page about" id="oldPage"><div class="art">
+  <img src="./assets/transition-about-logo.svg" alt="Radiance" style="left:20px;top:20px;width:77.14px;height:18px">
+  <p class="t-light cx" style="left:calc(50% - .5px);top:24px;font-size:21px;line-height:.74;letter-spacing:-.63px;white-space:nowrap">About</p>
+  <p class="cx" style="left:calc(50% - .5px);top:130px;width:1193px;font-family:'EN Ultralight',serif;font-size:70px;line-height:.95;letter-spacing:-2.1px;text-align:center">Hi, we're Radiance. An independent design collective with a soft spot for bold ideas, cultural curiosities, and meaningful work. We create brands and digital products that have something to say.</p>
+  <img src="./assets/transition-about-ellipse.png" alt="" style="left:0;top:460px;width:1440px;height:340px">
+  <img src="./assets/transition-menu.svg" alt="" style="left:1389px;top:14px;width:37px;height:37px">
+</div></section>
+
+<!-- New page (Figma 7167:6587, Home hero). Its nimbus is the WebGL ring. -->
+<section class="page hero" id="newPage"><div class="art">
+  <img class="cx hero-wordmark" src="./assets/transition-hero-logo.svg" alt="Radiance" style="left:calc(50% + .42px);top:116px;width:342.837px;height:80px">
+  <p class="t-light cx hero-tagline" style="left:50%;top:212.37px;font-size:41.401px;line-height:.85;letter-spacing:-1.242px;white-space:nowrap">Design Collective</p>
+  <div class="t-light cx hero-copy" style="left:calc(50% + 8.62px);top:560.75px;width:692.75px;font-size:112.003px;line-height:.9;letter-spacing:-3.3601px;text-align:center">
+    <p style="margin:0"><span class="u">branding</span></p>
+    <p style="margin:0"><span class="u">&amp; digital</span>.</p>
+    <p style="margin:0">we ask questions,</p>
+  </div>
+  <p class="t-light cx hero-more" style="left:calc(50% - 3.49px);top:885.3px;font-size:112.003px;line-height:.9;letter-spacing:-3.3601px;white-space:nowrap"><span>explore</span> <span>deeply,</span></p>
+  <div class="round cx hero-reel" style="left:calc(50% + 3.74px);top:872.27px;width:94.481px;height:113.378px;border-radius:17.007px;background:#d9d9d9"><img src="./assets/transition-hero-reel.png" alt="" style="height:191.67%;left:-42%;top:-45.83%;width:184%"></div>
+  <img class="cx hero-play" src="./assets/transition-hero-play.svg" alt="" style="left:calc(50% + 33.97px);top:879.83px;width:22.676px;height:22.676px">
+  <div class="t-light cx hero-create" style="left:calc(50% + 3.08px);top:985.65px;font-size:112.003px;line-height:.9;letter-spacing:-3.3601px;white-space:nowrap;text-align:center"><p style="margin:0">and create</p><p style="margin:0">together</p></div>
+  <div class="round cx hero-together" style="left:calc(50% - 190.97px);top:1056.45px;width:90.39px;height:108.468px;border-radius:16.27px"><img src="./assets/transition-hero-together.png" alt="" style="height:113.87%;left:-5%;top:-2.77%;width:110%"></div>
+  <!-- Debug only: the Figma ring render, to compare the final WebGL pose -->
+  <div class="round" id="ringImg" style="display:none;left:calc(50% - .5px);top:406.5px;width:291px;height:113px;transform:translate(-50%,-50%);opacity:.5;z-index:5"><img src="./assets/transition-hero-ring.png" alt="" style="height:216.68%;left:-37.44%;top:-61.39%;width:181.04%"></div>
+</div><img class="hero-menu" src="./assets/transition-menu.svg" alt="" width="37" height="37"></section>
+
+<canvas class="nimbus" id="gl"></canvas>
+<video class="ref" id="refVideo" data-src="./assets/transition-ref.mp4" muted playsinline preload="none"></video>
+
+<div class="dbg">
+  <b>Page transition</b>
+  <button id="playTransition" type="button" aria-keyshortcuts="T">Play transition <kbd aria-hidden="true">T</kbd></button>
+  <label>frame <input type="range" id="scrub" min="0" max="139" step="0.1" value="0"></label>
+  <label>speed <select id="speed"><option>1</option><option>0.5</option><option>0.25</option><option>0.1</option></select></label>
+  <label>nimbus <select id="mat"><option value="2">gold (site)</option><option value="1">matte (ref)</option></select></label>
+  <label>tube r/R <input type="range" id="tube" min="0.08" max="0.2" step="0.001" value="0.111"></label>
+  <label><input type="checkbox" id="figma" checked> final pose from Figma</label>
+  <label><input type="checkbox" id="refOn"> reference video overlay</label>
+  <label><input type="checkbox" id="ringOn"> Figma ring overlay</label>
+  <div id="info"></div>
+</div>
+
+<script type="module">
+import { isTransitionKey } from "./assets/AboutHomeTransition.js";
+
+const mode = document.documentElement.dataset.transitionMode;
+const host = mode && parent !== window ? parent : null;
+const send = type => host?.postMessage({ type }, location.origin);
+
+// All timing comes from refs/another_her.mp4 (60 fps, 140 frames), measured frame by frame.
+const FPS = 60, END = 139, HFOV = 35 * Math.PI / 180;
+
+// Rotation about X: one cubic-bezier, fitted to the reference (rms 0.6°).
+const cubic = (x1, y1, x2, y2) => {
+    const b = (t, p1, p2) => 3 * (1 - t) * (1 - t) * t * p1 + 3 * (1 - t) * t * t * p2 + t * t * t;
+    return x => { let lo = 0, hi = 1; for (let i = 0; i < 32; i++) { const m = (lo + hi) / 2; b(m, x1, x2) < x ? lo = m : hi = m; } return b((lo + hi) / 2, y1, y2); };
+};
+const rotEase = cubic(0.1996, 0, 0.2322, 1);
+const A0 = -65.8, A1 = 293.2, FS = 20.22, FE = 129.21; // degrees, frames
+const angleRef = f => f <= FS ? A0 : f >= FE ? A1 : A0 + (A1 - A0) * rotEase((f - FS) / (FE - FS));
+
+// Monotone cubic through measured keys.
+function mono(keys) {
+    const n = keys.length, xs = keys.map(k => k[0]), ys = keys.map(k => k[1]), d = [], m = [];
+    for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (let i = 1; i < n - 1; i++) {
+        if (d[i - 1] * d[i] <= 0) { m[i] = 0; continue; }
+        const h0 = xs[i] - xs[i - 1], h1 = xs[i + 1] - xs[i], w1 = 2 * h1 + h0, w2 = h1 + 2 * h0;
+        m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+    }
+    return x => {
+        if (x <= xs[0]) return ys[0];
+        if (x >= xs[n - 1]) return ys[n - 1];
+        let i = 0; while (x > xs[i + 1]) i++;
+        const h = xs[i + 1] - xs[i], t = (x - xs[i]) / h, t2 = t * t, t3 = t2 * t;
+        return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * m[i + 1];
+    };
+}
+// Distance to camera in nimbus radii (R = 1), recovered with a 35° horizontal lens.
+const LND = mono([[3, 20000], [4, 3044.8], [6, 1015], [8, 609], [10, 435], [12, 253.7], [14, 160.3], [16, 112.8], [18, 74.3], [20, 48.33], [22, 35.82], [24, 29.56], [26, 26.02], [28, 23.6], [30, 21.59], [32, 19.64], [34, 17.6], [36, 15.3], [38, 12.48], [40, 9.575], [42, 7.0], [44, 5.152], [46, 4.012], [48, 3.425], [49, 3.299], [50, 3.225], [51, 3.173], [52, 3.164], [53, 3.166], [54, 3.178], [56, 3.217], [60, 3.323], [64, 3.469], [68, 3.67], [72, 3.958], [76, 4.324], [80, 4.804], [84, 5.406], [88, 6.16], [92, 7.1], [96, 8.29], [100, 9.73], [104, 11.5], [108, 13.7], [112, 16.08], [116, 18.06], [120, 19.46], [124, 20.36], [128, 20.6], [139, 20.6]].map(([f, d]) => [f, Math.log(d)]));
+// Vertical offset of the centre, as Y / distance (screen-space), for the disk and for the nimbus.
+const YD = mono([[3, -0.0029], [20, -0.0031], [30, -0.0039], [36, -0.00556], [40, -0.0074], [44, -0.01165], [46, -0.0142], [48, -0.0163], [49, -0.0173]]);
+const YT = mono([[47, 0.016], [56, 0.0155], [64, -0.008], [72, -0.0253], [76, -0.0296], [80, -0.0319], [84, -0.0313], [88, -0.0287], [91, -0.0268], [94, -0.0249], [100, -0.0199], [104, -0.017], [108, -0.0143], [112, -0.0122], [116, -0.0106], [120, -0.00975], [124, -0.0095], [128, -0.00913], [139, -0.00913]]);
+
+const $ = id => document.getElementById(id);
+const cfg = { k: 0.111, mat: 2, figma: true };
+let vw = innerWidth, vh = innerHeight, heroScale = 1, fpx = 1, boost = 0, passFrame = 80;
+
+// The visible ring in the Figma export is 284 px wide and centred in the 1440 × 813 frame.
+const dFig = () => {
+    const mobile = mode && vw <= 760;
+    const halfWidth = mobile ? Math.min(vw * .36, 142) : 142 * heroScale;
+    return (1 + cfg.k) * fpx / halfWidth;
+};
+const aFig = () => { const q = cfg.k / (1 + cfg.k); let lo = 0, hi = 90; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2, v = Math.cos(m * Math.PI / 180) + q * Math.sin(m * Math.PI / 180); v > 0.383 ? lo = m : hi = m; } return 360 - lo; };
+function pose(f) {
+    const aR = angleRef(f), swapped = aR >= 90; // swap at the moment the disk is edge-on
+    let a = aR, lnd = LND(f), ydr = swapped ? YT(f) : YD(f);
+    if (cfg.figma) {
+        const w = Math.min(1, Math.max(0, (aR - 90) / (A1 - 90)));
+        a += (aFig() - A1) * w; lnd += (Math.log(dFig()) - Math.log(20.6)) * w; ydr += 0.00913 * w;
+    }
+    let d = Math.exp(lnd);
+    if (f > 48 && f < 80) d /= 1 + boost * Math.sin(Math.PI * (f - 48) / 32) ** 2;
+    return { a: a * Math.PI / 180, d, Y: ydr * d, swapped, visible: f >= 3.5 };
+}
+const proj = (X, Y, Z) => [vw / 2 + fpx * X / -Z, vh / 2 - fpx * Y / -Z];
+function ring(p, rad, n = 128) {
+    const ca = Math.cos(p.a), sa = Math.sin(p.a), out = [];
+    for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2, y = rad * Math.sin(t); out.push(proj(rad * Math.cos(t), p.Y + y * ca, -p.d + y * sa)); }
+    return out;
+}
+function inside([x, y], poly) {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [xi, yi] = poly[i], [xj, yj] = poly[j];
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+}
+// The new page shows through the ring until the ring has swallowed the whole viewport;
+// from then on it stays. The reference leaves the corners uncovered, so the peak is pushed
+// just far enough (auto "boost") for this viewport.
+function covered(f) {
+    const p = pose(f); if (!p.swapped) return false;
+    const poly = ring(p, 1 + 0.9 * cfg.k, 96);
+    return [[0, 0], [vw, 0], [0, vh], [vw, vh]].every(c => inside(c, poly));
+}
+function computePass() {
+    for (let B = 0; B <= 1.2; B += 0.01) {
+        boost = B; let hit = false;
+        for (let f = 48; f <= 80; f += 0.25) if (covered(f)) { hit = true; break; }
+        if (hit) { boost = B + 0.02; for (let f = 48; f <= 80; f += 0.25) if (covered(f)) { passFrame = f; return; } }
+    }
+    boost = 0; passFrame = 80;
+}
+
+// ---- WebGL ----
+const canvas = $("gl"), gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true });
+if (!gl) {
+    send("radiance:transition-unavailable");
+    if (mode === "arrival") {
+        const scale = Math.min(innerWidth / 1440, innerHeight / 813);
+        $("newPage").firstElementChild.style.transform = `translate(${(innerWidth - 1440 * scale) / 2}px, ${(innerHeight - 813 * scale) / 2}px) scale(${scale})`;
+        $("newPage").style.visibility = "visible";
+    }
+} else {
+const vs = `#version 300 es
+in vec3 pos; in vec3 nrm; uniform mat4 uM, uP; out vec3 vN; out vec3 vP;
+void main(){ vec4 w = uM * vec4(pos, 1.); vP = w.xyz; vN = mat3(uM) * nrm; gl_Position = uP * w; }`;
+const fs = `#version 300 es
+precision highp float; in vec3 vN; in vec3 vP; uniform int uMode; out vec4 o;
+vec3 env(vec3 r){
+  vec3 c = mix(vec3(.62,.36,.12), vec3(1.,.84,.5), smoothstep(-.6,.25,r.y));
+  c = mix(c, vec3(1.,.97,.9), smoothstep(.25,.9,r.y));
+  c += vec3(1.,.98,.9) * 1.4 * smoothstep(.86,.99, dot(r, normalize(vec3(-.5,.6,.62))));
+  c += vec3(1.,.95,.8) * .9 * smoothstep(.9,.995, dot(r, normalize(vec3(.7,.3,.65))));
+  return c;
+}
+void main(){
+  if (uMode == 0) { o = vec4(0,0,0,1); return; }
+  vec3 N = normalize(vN), V = normalize(-vP); float nv = clamp(dot(N,V), 0., 1.);
+  if (uMode == 1) {
+    float dif = clamp(dot(N, normalize(vec3(-.55,.45,.7))) * .5 + .5, 0., 1.);
+    o = vec4(mix(vec3(.16,.155,.15), vec3(.95,.94,.925), pow(dif, 1.6)), 1); return;
+  }
+  vec3 gold = vec3(1.,.66,.24), F = gold + (1. - gold) * pow(1. - nv, 5.);
+  vec3 c = env(reflect(-V, N)) * F + vec3(1.,.9,.6) * .25 * pow(1. - nv, 2.);
+  o = vec4(c / (c + vec3(.35)) * 1.35, 1);
+}`;
+const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; };
+const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+const loc = { pos: gl.getAttribLocation(prog, "pos"), nrm: gl.getAttribLocation(prog, "nrm"), uM: gl.getUniformLocation(prog, "uM"), uP: gl.getUniformLocation(prog, "uP"), uMode: gl.getUniformLocation(prog, "uMode") };
+function mesh(data, idx) {
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(loc.pos); gl.vertexAttribPointer(loc.pos, 3, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(loc.nrm); gl.vertexAttribPointer(loc.nrm, 3, gl.FLOAT, false, 24, 12);
+    let count = data.length / 6;
+    if (idx) { const e = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(idx), gl.STATIC_DRAW); count = idx.length; }
+    gl.bindVertexArray(null); return { vao, count, indexed: !!idx };
+}
+const disk = (() => { const d = [0, 0, 0, 0, 0, 1]; for (let i = 0; i <= 256; i++) { const t = i / 256 * Math.PI * 2; d.push(Math.cos(t), Math.sin(t), 0, 0, 0, 1); } return mesh(d); })();
+let torus;
+function buildTorus() {
+    const U = 256, V = 48, r = cfg.k, d = [], idx = [];
+    for (let i = 0; i <= U; i++) for (let j = 0; j <= V; j++) {
+        const u = i / U * Math.PI * 2, v = j / V * Math.PI * 2, cu = Math.cos(u), su = Math.sin(u), cv = Math.cos(v), sv = Math.sin(v);
+        d.push((1 + r * cv) * cu, (1 + r * cv) * su, r * sv, cv * cu, cv * su, sv);
+    }
+    for (let i = 0; i < U; i++) for (let j = 0; j < V; j++) { const a = i * (V + 1) + j, b = a + V + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    torus = mesh(d, idx);
+}
+
+function resize() {
+    vw = innerWidth; vh = innerHeight; fpx = (vw / 2) / Math.tan(HFOV / 2);
+    heroScale = Math.min(vw / 1440, vh / 813);
+    const heroX = (vw - 1440 * heroScale) / 2;
+    const heroY = (vh - 813 * heroScale) / 2;
+    $("newPage").firstElementChild.style.transform = `translate(${heroX}px, ${heroY}px) scale(${heroScale})`;
+    $("oldPage").firstElementChild.style.transform = `scale(${vw / 1440})`;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    computePass();
+}
+
+const oldPage = $("oldPage"), newPage = $("newPage");
+function render(f) {
+    const p = pose(f);
+    // Masks
+    if (!p.visible || !p.swapped) { newPage.style.visibility = "hidden"; oldPage.style.visibility = "visible"; }
+    else if (f >= passFrame) { newPage.style.visibility = "visible"; newPage.style.clipPath = "none"; oldPage.style.visibility = "hidden"; }
+    else {
+        // The tube's centre line always lies under the opaque body, so the cut never shows.
+        newPage.style.visibility = "visible"; oldPage.style.visibility = "visible";
+        newPage.style.clipPath = `polygon(${ring(p, 1).map(([x, y]) => `${x.toFixed(2)}px ${y.toFixed(2)}px`).join(",")})`;
+    }
+    // 3D
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (!p.visible) return p;
+    gl.enable(gl.DEPTH_TEST); gl.useProgram(prog);
+    const n = 0.02, fa = 1e5, P = new Float32Array([1 / Math.tan(HFOV / 2), 0, 0, 0, 0, (vw / vh) / Math.tan(HFOV / 2), 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]);
+    const c = Math.cos(p.a), sn = Math.sin(p.a), M = new Float32Array([1, 0, 0, 0, 0, c, sn, 0, 0, -sn, c, 0, 0, p.Y, -p.d, 1]);
+    gl.uniformMatrix4fv(loc.uP, false, P); gl.uniformMatrix4fv(loc.uM, false, M);
+    const m = p.swapped ? torus : disk;
+    gl.uniform1i(loc.uMode, p.swapped ? cfg.mat : 0);
+    gl.bindVertexArray(m.vao);
+    m.indexed ? gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0) : gl.drawArrays(gl.TRIANGLE_FAN, 0, m.count);
+    return p;
+}
+
+// ---- Playback & debug ----
+const video = $("refVideo"), scrub = $("scrub"), info = $("info");
+let frame = mode === "arrival" ? END : 0, playing = false, speed = 1, last = 0;
+let tickPending = false;
+function syncVideo(play) {
+    if (!$("refOn").checked) return;
+    video.playbackRate = speed; video.currentTime = Math.min(frame, END) / FPS;
+    play ? video.play().catch(() => {}) : video.pause();
+}
+function play() {
+    frame = 0;
+    playing = true;
+    last = performance.now();
+    syncVideo(true);
+    scheduleTick();
+}
+if (mode === "about" && host) {
+    addEventListener("message", event => {
+        if (event.source === host && event.origin === location.origin && event.data?.type === "radiance:transition-play") play();
+    });
+}
+if (!mode) {
+    $("playTransition").addEventListener("click", play);
+    document.addEventListener("keydown", event => {
+        if (!isTransitionKey(event)) return;
+        event.preventDefault();
+        play();
+    });
+}
+scrub.addEventListener("input", () => { playing = false; frame = +scrub.value; syncVideo(false); });
+$("speed").addEventListener("change", e => { speed = +e.target.value; });
+$("mat").addEventListener("change", e => { cfg.mat = +e.target.value; });
+$("tube").addEventListener("input", e => { cfg.k = +e.target.value; buildTorus(); computePass(); });
+$("figma").addEventListener("change", e => { cfg.figma = e.target.checked; computePass(); });
+$("refOn").addEventListener("change", e => {
+    if (e.target.checked && !video.getAttribute("src")) video.src = video.dataset.src;
+    video.style.display = e.target.checked ? "block" : "none";
+    syncVideo(playing);
+});
+$("ringOn").addEventListener("change", e => { $("ringImg").style.display = e.target.checked ? "block" : "none"; });
+addEventListener("resize", () => { resize(); render(frame); });
+
+function scheduleTick() {
+    if (tickPending) return;
+    tickPending = true;
+    requestAnimationFrame(tick);
+}
+function tick(now) {
+    tickPending = false;
+    let finished = false;
+    if (playing) {
+        frame = Math.min(END, frame + (now - last) / 1000 * FPS * speed);
+        finished = frame === END;
+        playing = !finished;
+    }
+    last = now;
+    const p = render(frame);
+    if (!mode) {
+        scrub.value = frame;
+        info.textContent = `f ${frame.toFixed(1)}  a ${(p.a * 180 / Math.PI).toFixed(1)}°  d ${p.d.toFixed(2)}
+${p.swapped ? (frame >= passFrame ? "nimbus · passed" : "nimbus · ring mask") : "black disk"}  boost ${boost.toFixed(2)}  pass@${passFrame.toFixed(1)}`;
+    }
+    if (finished) send("radiance:transition-done");
+    if (playing || !mode) scheduleTick();
+}
+buildTorus();
+resize();
+render(frame);
+if (!mode) scheduleTick();
+send("radiance:transition-ready");
+}
+</script>
+</body>
+</html>

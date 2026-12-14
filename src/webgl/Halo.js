@@ -1,25 +1,7 @@
-import { Mesh, BufferGeometry, TorusGeometry, MeshMatcapNodeMaterial, TextureLoader, DataTexture, Color, Vector2, RedFormat, LinearFilter, LinearMipmapLinearFilter } from 'three/webgpu'
-import { uniform, positionLocal, uv, vec2, vec3, vec4, atan, abs, floor, fract, mix, step, PI, time, smoothstep, mx_noise_float, materialColor, texture, normalMap, sin, cos, fwidth } from 'three/tsl'
+import { Mesh, BufferGeometry, TorusGeometry, MeshMatcapNodeMaterial, TextureLoader, Color } from 'three/webgpu'
+import { uniform, positionLocal, uv, vec2, vec3, atan, abs, floor, fract, mix, step, PI, time, smoothstep, mx_noise_float, materialColor, texture, normalMap, sin, cos, fwidth } from 'three/tsl'
 
-//Smooth (B-spline bicubic) texture read from four bilinear taps. Plain bilinear height steps once per texel, which shows as facets up close
-const cubicWeights = t => {
-    const cube = vec4(1, 2, 3, 4).sub(t).pow(3)
-    const x = cube.x, y = cube.y.sub(cube.x.mul(4)), z = cube.z.sub(cube.y.mul(4)).add(cube.x.mul(6))
-    return vec4(x, y, z, x.add(y).add(z).negate().add(6)).div(6)
-}
-
-const bicubic = (map, coordinate, size) => {
-    const texel = coordinate.mul(size).sub(0.5), base = floor(texel), local = fract(texel)
-    const weightsX = cubicWeights(local.x), weightsY = cubicWeights(local.y)
-    const sums = vec4(weightsX.x.add(weightsX.y), weightsX.z.add(weightsX.w), weightsY.x.add(weightsY.y), weightsY.z.add(weightsY.w))
-    const offsets = vec4(base.x.sub(0.5), base.x.add(1.5), base.y.sub(0.5), base.y.add(1.5))
-        .add(vec4(weightsX.y, weightsX.w, weightsY.y, weightsY.w).div(sums)).div(vec4(size.x, size.x, size.y, size.y))
-    const tap = (x, y) => texture(map, vec2(x, y)).r
-    const blendX = sums.x.div(sums.x.add(sums.y)), blendY = sums.z.div(sums.z.add(sums.w))
-    return mix(mix(tap(offsets.y, offsets.w), tap(offsets.x, offsets.w), blendX), mix(tap(offsets.y, offsets.z), tap(offsets.x, offsets.z), blendX), blendY)
-}
 import reliefUrl from '/assets/normals/heightmap-example.jpg'
-import { bevelHeight } from './bevel.js'
 
 const GREEN_HAZE_RIDGES = { count: 2, profilePower: 1.5, waveAmplitude: 0.18 }
 const LINE_ROLL_RATE = 0.0375
@@ -51,12 +33,9 @@ export default class Halo {
         this.revealProgress = this.reveal.progress.mul(this.sliderSweep)
         this.relief = {
             lettering: uniform(0),
-            strength: uniform(0),
             center: uniform(0),
             span: uniform(1),
-            band: uniform(1),
-            size: uniform(new Vector2(1, 1)),
-            texel: uniform(new Vector2())
+            band: uniform(1)
         }
     }
 
@@ -66,8 +45,6 @@ export default class Halo {
         this.reliefMask = reliefMask.texture
         const relief = reliefMask.loaded.then(({ image }) => {
             this.reliefImage = image
-            this.bevelRelief()
-            this.setupRelief()
             this.fitRelief()
         })
         this.loaded = relief
@@ -90,7 +67,7 @@ export default class Halo {
 
         this.materialSweep = this.sweep(this.revealProgress)
         const { coordinate, inside } = this.reliefCoordinates()
-        this.sliderInk = texture(this.reliefMask, coordinate).r.mul(inside).mul(this.relief.lettering)
+        this.sliderInk = texture(this.reliefMask, coordinate).r.mul(inside).mul(this.relief.lettering).mul(this.materialSweep.covered.oneMinus())
         this.material.colorNode = materialColor.mul(this.materialSweep.covered).mul(this.sliderInk.oneMinus())
         this.material.emissiveNode = mix(edgeColor.mul(edgeIntensity).mul(this.materialSweep.edge), vec3(1), this.sliderInk)
     }
@@ -106,11 +83,7 @@ export default class Halo {
     }
 
     setupRelief(material = this.material, greenWeight = this.greenWeight) {
-        const { strength, size, texel, lettering } = this.relief
-        const { coordinate, inside } = this.reliefCoordinates()
-        const height = shift => bicubic(this.reliefTexture, coordinate.add(shift.mul(vec2(1, -1))), size)
-        const slope = vec2(height(vec2(texel.x, 0)).sub(height(vec2(texel.x.negate(), 0))), height(vec2(0, texel.y)).sub(height(vec2(0, texel.y.negate()))))
-        let combinedSlope = slope.mul(strength).mul(inside).mul(lettering).negate()
+        let combinedSlope = vec2(0)
         if (greenWeight) {
             let { count, profilePower, waveAmplitude } = GREEN_HAZE_RIDGES
             let across = uv().y.mul(count)
@@ -139,36 +112,23 @@ export default class Halo {
         this.radius.value = radius
         this.material.color.set(color)
         if (!this.reliefImage) return
-        if (this.settings.reliefBevel != this.reliefBevel) this.bevelRelief()
         this.fitRelief()
     }
 
     setGreenHazeRelief(weight) {
         if (this.greenWeight === weight) return
         this.greenWeight = weight
-        if (this.reliefTexture) this.setupRelief()
+        this.setupRelief()
     }
 
     //Helpers
-    //The heightmap's hard edges blurred into ramps, same texture rewritten when the bevel changes
-    bevelRelief() {
-        const { data, width, height } = bevelHeight(this.reliefImage, this.settings.reliefBevel)
-        if (this.reliefTexture) this.reliefTexture.image.data.set(data)
-        else this.reliefTexture = Object.assign(new DataTexture(data, width, height, RedFormat), { magFilter: LinearFilter, minFilter: LinearMipmapLinearFilter, generateMipmaps: true })
-        this.reliefTexture.needsUpdate = true
-        this.reliefBevel = this.settings.reliefBevel
-    }
-
     //Band is the share of the tube the text covers. Its width round the ring follows from the image's aspect, so it never stretches
     fitRelief() {
-        const { radius, tube, relief, reliefScale, reliefSoftness, reliefCenter, reliefBand } = this.settings
+        const { radius, tube, reliefCenter, reliefBand } = this.settings
         const { width, height } = this.reliefImage
-        this.relief.strength.value = reliefScale * (relief == 'dent' ? -1 : 1) //Negative strength inverts the relief
         this.relief.center.value = reliefCenter
         this.relief.band.value = reliefBand
         this.relief.span.value = width / height * reliefBand * tube / (radius - tube) //Inner side's circumference vs the tube's, both × 2π
-        this.relief.size.value.set(width, height)
-        this.relief.texel.value.set(reliefSoftness / width, reliefSoftness / height) //Slope sampled this many texels apart
     }
 
     //The texture exists at once so the shader compiles once, its image fills in on arrival
@@ -182,7 +142,6 @@ export default class Halo {
         this.mesh.removeFromParent()
         this.mesh.geometry.dispose()
         this.reliefMask?.dispose()
-        this.reliefTexture?.dispose()
         this.material.dispose()
     }
 }

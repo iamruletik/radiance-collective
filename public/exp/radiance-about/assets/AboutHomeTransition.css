@@ -1,0 +1,14 @@
+.about-home-transition {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+    color-scheme: light;
+}
+.about-home-transition--visible { opacity: 1; }
+html[data-about-leaving] { overflow: hidden; }
+html[data-about-leaving] .about-home-transition--visible { pointer-events: auto; }

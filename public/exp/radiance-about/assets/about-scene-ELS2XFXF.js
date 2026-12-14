@@ -1,0 +1,1 @@
+function z([u,c,l,b],i){if(i<=0)return 0;if(i>=1)return 1;let n=(e,h,s)=>3*(1-e)*(1-e)*e*h+3*(1-e)*e*e*s+e*e*e,f=0,o=1,r=i;for(let e=0;e<24;e++)r=(f+o)/2,n(r,u,l)<i?f=r:o=r;return n(r,c,b)}export{z as a};

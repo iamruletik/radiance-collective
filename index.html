@@ -24,16 +24,16 @@
                 </div>
 
                 <p class="hero__description" data-reveal="after-header">
-                    <span class="hero__line" data-line>branding</span>
-                    <span class="hero__line" data-line>&amp; digital.</span>
+                    <span class="hero__line" data-line><span class="hero__underline">branding</span></span>
+                    <span class="hero__line" data-line><span class="hero__underline">&amp; digital.</span></span>
                     <span class="hero__line" data-line>we ask questions,</span>
-                    <span class="hero__line" data-line>explore <button class="hero__media" type="button" data-component="hero-media" aria-label="Open hero media" aria-haspopup="dialog" aria-controls="hero-media-dialog"></button> deeply,</span>
+                    <span class="hero__line" data-line><span class="hero__underline">explore</span> <button class="hero__media hero__media--flowers" type="button" data-component="hero-media" aria-label="Open hero media" aria-haspopup="dialog" aria-controls="hero-media-dialog"></button> <span class="hero__underline">deeply,</span></span>
                     <span class="hero__line" data-line>and create</span>
-                    <span class="hero__line" data-line><span class="hero__media" aria-hidden="true"></span> together</span>
+                    <span class="hero__line" data-line><span class="hero__media hero__media--together" aria-hidden="true"></span> together</span>
                 </p>
 
                 <div class="hero__about" data-reveal>
-                    <a href="/about"><span data-line>(About us) →</span></a>
+                    <a href="/about/"><span data-line>(About us) →</span></a>
                 </div>
             </section>
 
@@ -43,8 +43,16 @@
                 <button class="hero-media-dialog__close" type="button" autofocus>Close <span aria-hidden="true">×</span></button>
             </dialog>
 
-            <section class="showreel" data-component="showreel">
-                <video class="showreel__video" src="https://storage.googleapis.com/radiance/showreel26.mp4" muted loop playsinline preload="auto" disablepictureinpicture></video>
+            <section class="about-reel" data-component="about-showreel" data-halo-section="showreel" aria-label="Showreel">
+                <button class="about-reel__trigger" type="button" aria-label="Play the Radiance showreel" aria-haspopup="dialog" aria-controls="home-showreel">
+                    <video src="https://storage.googleapis.com/radiance/showreel26.mp4" muted loop playsinline preload="metadata" aria-hidden="true"></video>
+                    <span class="about-reel__cursor" aria-hidden="true">Play &rarr;</span>
+                </button>
+                <dialog class="about-player" id="home-showreel" aria-label="Radiance showreel">
+                    <div class="about-player__screen"></div>
+                    <button class="about-player__close" type="button" aria-label="Close showreel"></button>
+                    <span class="about-reel__cursor" aria-hidden="true">Close &times;</span>
+                </dialog>
             </section>
 
             <section class="clients" id="capabilities" tabindex="-1" data-component="clients" data-halo-section="clients">
@@ -90,9 +98,13 @@
                         </p>
                     </div>
 
-                    <div class="clients__item">
+                    <div class="clients__item clients__item--projects" aria-hidden="true">
                         <h2 class="clients__heading"><span>A few ideas that became real things</span></h2>
                     </div>
+                </div>
+                <div class="projects">
+                    <h2 class="projects__intro" hidden><span data-line>A</span> <span data-line>few</span> <span data-line>ideas</span> <span data-line>that</span> <span data-line>became</span> <span data-line>real</span> <span data-line><em>things</em></span></h2>
+                    <p class="projects__caption" hidden></p>
                 </div>
             </section>
             <section class="awards" data-component="awards" data-halo-section="awards" aria-label="Awards">
@@ -119,23 +131,7 @@
                 <p>We've worked with <span>150+ companies across 10&nbsp;countries.</span><br>
                     Different people, different challenges, and a lot of stories worth telling.</p>
             </section>
-            <footer class="footer" id="contact" tabindex="-1" aria-label="Contact">
-                <h2 class="footer__headline">
-                    <span class="footer__opening">Let’s share</span>
-                    <span class="footer__label footer__label--about" aria-hidden="true">About</span>
-                    <span class="footer__label footer__label--year" aria-hidden="true">!26</span>
-                    <span class="footer__radiance">Radiance</span>
-                    <span class="footer__together">together</span>
-                </h2>
-                <div class="footer__details">
-                    <a class="footer__story" href="mailto:hello@radiance.family">(Tell us your story) →</a>
-                    <div class="footer__contact">
-                        <a class="footer__email" href="mailto:hello@radiance.family">hello@radiance.family</a>
-                        <p>Different in our perspectives, consistent in our approach,<br>
-                            and collaborative throughout the process.</p>
-                    </div>
-                </div>
-            </footer>
+            <!-- include: src/partials/footer.html -->
         </div>
     </main>
 

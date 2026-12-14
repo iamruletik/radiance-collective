@@ -3,14 +3,16 @@
 @import './header.css';
 @import './hero.css';
 @import './showreel.css';
+@import './about.css';
+@import './capabilities.css';
 @import './clients.css';
 @import './reveal.css';
 
 /* Fluid root: 1rem = 10 design px, so a 24px Figma value is 2.4rem
    Desktop frame 1440, mobile frame 402 */
-/* The scrollbar's space stays reserved while scroll is locked (preloader, page transitions), so nothing jumps sideways */
 /* Stacking, bottom to top: page content, the WebGL canvas, content that covers the halo, the header */
 :root {
+    --page-background: #F3F3F3;
     --layer-canvas: 1;
     --layer-over-canvas: 2;
     --layer-header: 3;
@@ -18,7 +20,32 @@
 
 html {
     font-size: calc(100vw / 144);
-    scrollbar-gutter: stable;
+    scrollbar-width: none;
+}
+
+html::-webkit-scrollbar { display: none; }
+
+.scrollbar {
+    position: fixed;
+    z-index: 999;
+    inset: .2rem .2rem 0 auto;
+    width: 1.6rem;
+    touch-action: none;
+}
+
+.scrollbar[hidden] { display: none; }
+.scrollbar__thumb {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: .4rem;
+    background: #000;
+    border-radius: 999px;
+    pointer-events: none;
+}
+
+html.lenis:not(.lenis-autoToggle).lenis-stopped {
+    overflow: hidden;
 }
 
 @media (max-width: 768px) {
@@ -35,7 +62,7 @@ html {
 
 /* Smallest text never drops below 16px desktop / 14px mobile, however small the screen */
 body {
-    background: #F3F3F3;
+    background: var(--page-background);
     font-size: max(1.6rem, 16px);
     -webkit-font-smoothing: antialiased;
 }
@@ -82,10 +109,6 @@ main {
     position: relative;
 }
 
-
-.about {
-    min-height: 100vh;
-}
 
 /* The clients stage releases before the rounded slider finishes. */
 .awards { margin-top: 670vh; height: 398vh; }

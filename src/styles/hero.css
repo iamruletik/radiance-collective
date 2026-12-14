@@ -54,6 +54,8 @@
     align-items: center;
 }
 
+.hero__underline { text-decoration: underline; text-decoration-thickness: 0.035em; }
+
 /* Placeholder for the animated media between words */
 .hero__media {
     width: 10rem;
@@ -61,6 +63,17 @@
     margin: 0 3rem;
     border-radius: 1.8rem;
     background: #d9d9d9;
+    background-size: cover;
+    background-position: center;
+    transition: transform 250ms ease;
+}
+.hero__media--flowers { background-image: url('/exp/radiance-footer-to-hero/assets/story-reel-tile.png'); }
+.hero__media--together { background-image: url('/exp/radiance-footer-to-hero/assets/story-together.png'); }
+@media (hover: hover) {
+    .hero__media:hover { transform: scale(1.05); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hero__media { transition: none; }
 }
 button.hero__media { cursor: pointer; }
 .hero__media.is-expanded { visibility: hidden; }

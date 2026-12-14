@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" class="is-loading">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About — Radiance Collective</title>
+    <link rel="stylesheet" href="/src/styles/base.css">
+</head>
+<body>
+    <canvas class="webgl"></canvas>
+
+    <!-- include: src/partials/header.html -->
+
+    <main data-taxi>
+        <div class="about" data-taxi-view data-page="about">
+            <section class="about-intro" aria-labelledby="about-statement">
+                <div class="about-intro__heading" data-component="intro">
+                    <h1 id="about-statement" data-reveal data-split-lines>Hi, we're Radiance. An independent design collective with a soft spot for bold ideas, cultural curiosities, and meaningful work. We create brands and digital products that have something to say.</h1>
+                </div>
+                <div class="about-reel" data-component="about-showreel">
+                    <button class="about-reel__trigger" type="button" aria-label="Play the Radiance showreel" aria-haspopup="dialog" aria-controls="about-player">
+                        <video src="https://storage.googleapis.com/radiance/showreel26.mp4" muted loop playsinline preload="metadata" aria-hidden="true"></video>
+                        <span class="about-reel__cursor" aria-hidden="true">Play &rarr;</span>
+                    </button>
+                    <dialog class="about-player" id="about-player" aria-label="Radiance showreel">
+                        <div class="about-player__screen"></div>
+                        <button class="about-player__close" type="button" aria-label="Close showreel"></button>
+                        <span class="about-reel__cursor" aria-hidden="true">Close &times;</span>
+                    </dialog>
+                </div>
+            </section>
+
+            <section class="about-ideas" aria-labelledby="about-ideas-title" data-component="about-ideas">
+                <div class="about-ideas__stage">
+                    <div class="about-ideas__intro">
+                        <h2 id="about-ideas-title" data-reveal><span data-line>Where</span> <span data-line><em>ideas</em></span> <span data-line>come</span> <span data-line>from</span></h2>
+                        <p class="about-ideas__copy" data-reveal><span data-line>Every project lives somewhere between three perspectives: the <span data-perspective="client">Client</span> and their world, the <span data-perspective="market">Market</span> and its rules, and <span data-perspective="radiance">Radiance</span> &mdash; with our own taste, experience, and point of view. The interesting part begins where all three meet.</span></p>
+                    </div>
+                    <figure class="about-ideas__diagram" aria-label="Three perspectives meet to define Brand Direction">
+                        <figcaption class="about-ideas__title">Brand<br>Direction</figcaption>
+                        <div class="about-ideas__markers">
+                            <button class="about-ideas__marker" type="button" data-marker="client" aria-expanded="false" aria-controls="about-perspective">Client</button>
+                            <button class="about-ideas__marker" type="button" data-marker="market" aria-expanded="false" aria-controls="about-perspective">Market</button>
+                            <button class="about-ideas__marker" type="button" data-marker="radiance" aria-expanded="false" aria-controls="about-perspective">Radiance</button>
+                        </div>
+                        <p class="about-ideas__perspective" id="about-perspective" aria-live="polite" hidden></p>
+                    </figure>
+                </div>
+            </section>
+            <section class="about-process" data-component="about-process" aria-labelledby="about-process-title">
+                <h2 id="about-process-title">How <em>ideas</em> take shape</h2>
+                <div class="about-process__content">
+                    <div class="about-process__visual" aria-hidden="true"></div>
+                    <ol class="about-process__list">
+                        <li class="about-process__item is-active">
+                            <span class="about-process__number">01</span><h3>Understand</h3>
+                            <p>We ask questions, challenge assumptions, and get to know the world the project belongs to.</p>
+                        </li>
+                        <li class="about-process__item">
+                            <span class="about-process__number">02</span><h3>Break down</h3>
+                            <p hidden>We ask questions, challenge assumptions, and get to know the world the project belongs to.</p>
+                        </li>
+                        <li class="about-process__item">
+                            <span class="about-process__number">03</span><h3>Connect</h3>
+                            <p hidden>We ask questions, challenge assumptions, and get to know the world the project belongs to.</p>
+                        </li>
+                        <li class="about-process__item">
+                            <span class="about-process__number">04</span><h3>Shape</h3>
+                            <p hidden>We ask questions, challenge assumptions, and get to know the world the project belongs to.</p>
+                        </li>
+                        <li class="about-process__item">
+                            <span class="about-process__number">05</span><h3>Refine</h3>
+                            <p hidden>We ask questions, challenge assumptions, and get to know the world the project belongs to.</p>
+                        </li>
+                    </ol>
+                </div>
+            </section>
+            <!-- include: src/partials/footer.html -->
+        </div>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>

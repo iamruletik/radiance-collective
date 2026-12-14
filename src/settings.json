@@ -39,20 +39,16 @@
     "frost": 0.52,
     "refractionScale": 1,
     "color": "#ffffff",
-    "radius": 24,
-    "tube": 4.1,
+    "radius": 28.5,
+    "tube": 4,
     "radialSegments": 64,
-    "tubularSegments": 192,
-    "relief": "dent",
-    "reliefScale": 4,
-    "reliefBevel": 4,
-    "reliefSoftness": 2,
+    "tubularSegments": 64,
     "reliefCenter": 0.75,
     "reliefBand": 0.3333
   },
   "haloTimeline": {
     "smoothing": 8,
-    "idleAmplitude": 0.12,
+    "idleAmplitude": 0.01,
     "idlePeriod": 3,
     "poses": {
       "rest": {
@@ -61,7 +57,7 @@
       },
       "awards": { "rotationX": 0.3927, "anchor": "awards" },
       "near": {
-        "rotationX": 0.1,
+        "rotationX": -0.1,
         "positionY": 85,
         "positionZ": 10,
         "lens": 16
@@ -70,9 +66,18 @@
         "rotationX": 0.29,
         "anchor": "header"
       },
+      "aboutPreloader": {
+        "rotationX": 0.3927,
+        "anchor": "about-preloader"
+      },
       "clients": {
         "rotationX": 0,
         "anchor": "clients"
+      },
+      "clientsSmall": {
+        "rotationX": 0,
+        "anchor": "clients",
+        "anchorScale": 0.5
       }
     },
     "timelines": {
@@ -93,45 +98,54 @@
           "spinTurns": 1
         },
         {
-          "section": "clients",
-          "scroll": 0,
+          "section": "showreel",
+          "scroll": 0.7,
           "pose": "rest",
           "spinTurns": 1
         },
         {
           "section": "clients",
-          "scroll": 0.4,
+          "scroll": 0,
           "pose": "clients",
           "spinTurns": 1
         },
         {
           "section": "clients",
-          "scroll": 10.4,
+          "scroll": 4.26665,
           "pose": "clients",
           "spinTurns": 4,
-          "skipTurns": 0.5,
+          "skipTurns": 1,
           "easing": "linear"
         },
         {
           "section": "clients",
-          "scroll": 12.2,
+          "scroll": 4.56665,
+          "pose": "clientsSmall",
+          "spinTurns": 4
+        },
+        {
+          "section": "clients",
+          "scroll": 6.06665,
           "pose": "near",
           "spinTurns": 4
         },
         {
           "section": "clients",
-          "scroll": 17.3,
+          "scroll": 11.16665,
           "pose": "near",
           "spinTurns": 4
         },
         {
           "section": "clients",
-          "scroll": 18.1,
+          "scroll": 11.96665,
           "pose": "awards",
           "spinTurns": 4
         },
         { "section": "awards", "scroll": 2.98, "pose": "awards", "spinTurns": 4 },
         { "section": "awards", "scroll": 3.98, "pose": "awards", "spinTurns": 4 }
+      ],
+      "aboutPreloader": [
+        { "scroll": 0, "pose": "aboutPreloader", "spinTurns": 4, "skipTurns": 0.5 }
       ],
       "header": [
         {
@@ -156,28 +170,28 @@
     "panelCount": 9,
     "panelGap": 0.04,
     "panelSegments": 16,
-    "height": 10,
-    "offset": 0.5,
+    "height": 20,
     "expand": 1.6,
     "expandSmoothing": 8,
     "flipX": false,
     "flipY": true,
     "section": "clients",
+    "introStart": 4.26665,
     "fadeIn": {
-      "start": 12.2,
-      "end": 13
+      "start": 6.06665,
+      "end": 6.86665
     },
     "fadeOut": {
-      "start": 17,
-      "end": 17.3
+      "start": 10.86665,
+      "end": 11.16665
     },
     "materialOut": {
-      "start": 10.4,
-      "end": 12.2
+      "start": 4.56665,
+      "end": 6.06665
     },
     "materialIn": {
-      "start": 17.3,
-      "end": 18.1
+      "start": 11.16665,
+      "end": 11.96665
     }
   }
 }

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:,">
+    <title>About — Radiance Collective</title>
+    <link rel="stylesheet" href="./radiance-about/assets/AboutLayout.css">
+    <link rel="stylesheet" href="./radiance-about/assets/About.css">
+    <link rel="stylesheet" href="./radiance-about/assets/AboutHomeTransition.css">
+    <script type="module" src="./radiance-about/assets/About.js"></script>
+</head>
+<body class="about-page">
+    <header class="header">
+        <a class="header__logo" href="./radiance-about/home.html" data-about-home-link aria-label="Radiance, home">
+            <img class="about-header__wordmark" src="./radiance-about/assets/transition-about-logo.svg" width="77" height="18" alt="">
+        </a>
+        <span class="header__tagline">About</span>
+        <span class="header__tagline header__tagline--intro">Design Collective</span>
+    </header>
+
+    <main class="about">
+        <section class="about-intro" aria-labelledby="about-statement">
+            <h1 class="about-statement" id="about-statement">Hi, we're Radiance. An independent design collective with a soft spot for bold ideas, cultural curiosities, and meaningful work. We create brands and digital products that have something to say.</h1>
+
+            <!-- Showreel oval (Figma 7169-6613): full width, grows taller on scroll, opens to the viewport on click. -->
+            <div class="about-reel">
+                <button class="about-reel__oval" type="button" aria-label="Play the Radiance showreel" aria-haspopup="dialog">
+                    <video class="about-reel__video" src="./radiance-about/assets/about-showreel.mp4" muted loop playsinline preload="auto" aria-hidden="true"></video>
+                </button>
+            </div>
+        </section>
+
+        <section class="about-ideas" aria-labelledby="about-ideas-title">
+            <div class="about-ideas__stage">
+                <div class="about-ideas__content">
+                    <h2 id="about-ideas-title">Where <em>ideas</em><br class="about-ideas__break"> come from</h2>
+                    <p class="about-ideas__copy"><span class="about-ideas__fade">Every project lives somewhere between three perspectives:  the </span><span class="about-ideas__word" data-label="client">Client</span><span class="about-ideas__fade"> and their world, the </span><span class="about-ideas__word" data-label="market">Market</span><span class="about-ideas__fade"> and its rules, and </span><span class="about-ideas__word" data-label="radiance">Radiance</span><span class="about-ideas__fade"> — with our own taste, experience, and point of view. The interesting part begins where all three meet.</span></p>
+                </div>
+                <div class="about-graph" aria-label="Brand direction diagram">
+                    <div class="about-graph__fallback">
+                        <img src="./radiance-about/assets/about-torus.png" width="2968" height="2106" alt="Client, Market and Radiance meet to define Brand Direction" decoding="async" loading="lazy">
+                        <span class="about-graph__mask about-graph__mask--client" aria-hidden="true"></span>
+                        <span class="about-graph__mask about-graph__mask--market" aria-hidden="true"></span>
+                        <span class="about-graph__mask about-graph__mask--radiance" aria-hidden="true"></span>
+                    </div>
+                    <div class="about-graph__design" id="design-canvas">
+                        <canvas id="torus-canvas" aria-hidden="true"></canvas>
+                        <p class="brand-title"><span class="line"><span>Brand</span></span><span class="line"><span>Direction</span></span></p>
+                        <p class="scene-label client-label"><span class="line"><span>Client</span></span></p>
+                        <p class="scene-label market-label"><span class="line"><span>Market</span></span></p>
+                        <p class="scene-label radiance-label"><span class="line"><span>Radiance</span></span></p>
+                        <div id="markers"></div>
+                        <div class="popover-anchor" id="popover-anchor">
+                            <aside class="popover" id="popover" role="tooltip" aria-hidden="true">
+                                <h3>Market</h3>
+                                <p>Industry trends, cultural shifts, audience expectations, competitors, and emerging opportunities.</p>
+                            </aside>
+                        </div>
+                    </div>
+                </div>
+                <div class="about-ideas__flight" aria-hidden="true" hidden></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Fullscreen showreel (Figma 7169-6634). Click anywhere or press Escape to close. -->
+    <div class="about-player" role="dialog" aria-modal="true" aria-label="Radiance showreel" hidden>
+        <div class="about-player__stage"></div>
+        <div class="about-player__ui" aria-hidden="true">
+            <img class="about-player__play" src="./radiance-about/assets/showreel-play.svg" width="10" height="13" alt="">
+            <span class="about-player__track"><span class="about-player__progress"></span></span>
+            <span class="about-player__time">00:00</span>
+            <img class="about-player__volume" src="./radiance-about/assets/showreel-volume.svg" width="20" height="20" alt="">
+        </div>
+        <button class="about-player__close" type="button">Close showreel</button>
+    </div>
+    <div class="about-cursor" aria-hidden="true">
+        <span class="about-cursor__label about-cursor__label--play">Play<img src="./radiance-about/assets/showreel-play.svg" width="10" height="13" alt=""></span>
+        <span class="about-cursor__label about-cursor__label--close">Close<img src="./radiance-about/assets/showreel-close.svg" width="20" height="20" alt=""></span>
+    </div>
+</body>
+</html>

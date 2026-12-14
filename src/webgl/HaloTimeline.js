@@ -3,6 +3,7 @@ import { lensToFov } from '../core/Stage.js'
 
 const { lerp, damp, clamp, inverseLerp, smootherstep, degToRad } = MathUtils
 const TAU = Math.PI * 2
+const HEADER_TRANSITION_DURATION = 1.4
 
 //Where a box sits on screen when it is the halo's turn: page content as if unscrolled,
 //inside a sticky element as it sits once stuck, inside a fixed element as it is
@@ -38,6 +39,9 @@ export default class HaloTimeline {
     setup() { this.measure() }
 
     play(timeline) {
+        this.headerTransition = this.timeline === 'aboutPreloader' && timeline === 'header' && this.pose
+            ? { from: { ...this.pose }, elapsed: 0 }
+            : null
         this.timeline = timeline
         this.previousScroll = undefined
         this.measure()
@@ -62,6 +66,13 @@ export default class HaloTimeline {
     //Reads the page: section starts, keyframes in absolute scroll, anchored poses
     measure() {
         const { height } = this.stage
+        let page = document.querySelector('[data-taxi-view]')
+        let footer = page?.matches('[data-page="about"], [data-page="capabilities"]') && page.querySelector('#contact')
+        let footerTop = footer ? footer.getBoundingClientRect().top + scrollY : 0
+        this.footerRange = footer ? {
+            start: Math.max(0, (footerTop - height) / height),
+            end: Math.min(footerTop, document.documentElement.scrollHeight - height) / height
+        } : null
         this.sections = Object.fromEntries([...document.querySelectorAll('[data-halo-section]')]
             .map(section => [section.dataset.haloSection, (section.getBoundingClientRect().top + scrollY) / height]))
         this.keyframes = Object.fromEntries(Object.entries(this.settings.timelines).map(([name, keyframes]) => {
@@ -97,7 +108,8 @@ export default class HaloTimeline {
 
             const ringWidth = 2 * (radius + tube)
             const ringHeight = ringWidth * Math.abs(Math.sin(pose.rotationX)) + 2 * tube * Math.abs(Math.cos(pose.rotationX)) //Tilted torus seen from above
-            const distance = Math.max(ringWidth / box.width, ringHeight / box.height) * viewportHeight / (2 * halfView)
+            const anchorScale = pose.anchorScale ?? 1
+            const distance = Math.max(ringWidth / (box.width * anchorScale), ringHeight / (box.height * anchorScale)) * viewportHeight / (2 * halfView)
             const centerY = (screenTop(element, box) + box.height / 2) / viewportHeight * 2 - 1 //-1 top, 1 bottom of the screen
 
             this.anchored[name] = {
@@ -152,9 +164,30 @@ export default class HaloTimeline {
         }
         this.previousScroll = scroll
         const target = this.sample(scroll, loop)
+        let footerPose = this.anchored.aboutPreloader
+        if (this.timeline === 'header' && this.footerRange && footerPose && this.footerRange.end > this.footerRange.start) {
+            let progress = smootherstep(scroll, this.footerRange.start, this.footerRange.end)
+            target.positionY = lerp(target.positionY, footerPose.positionY, progress)
+            target.positionZ = lerp(target.positionZ, footerPose.positionZ, progress)
+            target.rotationX = lerp(target.rotationX, footerPose.rotationX + keyframes[0].rotationX - this.settings.poses.logo.rotationX, progress)
+        }
 
         this.pose ??= target
-        for (const key in target) this.pose[key] = damp(this.pose[key], target[key], smoothing, delta)
+        if (this.headerTransition) {
+            let transition = this.headerTransition
+            transition.elapsed += delta
+            let progress = smootherstep(transition.elapsed, 0, HEADER_TRANSITION_DURATION)
+            let fromDistance = camera.position.y - transition.from.positionY
+            let targetDistance = camera.position.y - target.positionY
+            let distance = 1 / lerp(1 / fromDistance, 1 / targetDistance, progress)
+            this.pose.positionY = camera.position.y - distance
+            this.pose.positionZ = lerp(transition.from.positionZ / fromDistance, target.positionZ / targetDistance, progress) * distance
+            this.pose.rotationX = lerp(transition.from.rotationX, target.rotationX, progress)
+            this.pose.fov = lerp(transition.from.fov, target.fov, progress)
+            if (progress === 1) this.headerTransition = null
+        } else {
+            for (const key in target) this.pose[key] = damp(this.pose[key], target[key], smoothing, delta)
+        }
 
         // Reindex the torus at the closed opening so the slider mounts on its original side.
         let reindex = keyframes.findLast(keyframe => keyframe.skipTurns && this.pose.rotationX >= keyframe.rotationX)

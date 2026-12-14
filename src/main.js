@@ -7,6 +7,7 @@ import Halo from './webgl/Halo.js'
 import HaloTimeline from './webgl/HaloTimeline.js'
 import HaloSlider from './webgl/HaloSlider.js'
 import Fade from './transitions/Fade.js'
+import MenuTransition from './transitions/MenuTransition.js'
 import Showreel from './components/Showreel.js'
 import Awards from './webgl/Awards.js'
 import Clients from './components/Clients.js'
@@ -14,11 +15,20 @@ import Intro from './components/Intro.js'
 import InterfaceSounds from './core/InterfaceSounds.js'
 import HomeScrollLoop from './core/HomeScrollLoop.js'
 import HeaderMenu from './components/HeaderMenu.js'
+import { MATERIALS } from './variants/powder/materials.js'
 import PowderLook from './variants/powder/PowderLook.js'
 import HeroMedia from './components/HeroMedia.js'
+import AboutShowreel from './components/AboutShowreel.js'
+import AboutIdeas from './components/AboutIdeas.js'
+import Scrollbar from './components/Scrollbar.js'
+import AboutProcess from './components/AboutProcess.js'
+import CapabilitiesReveal from './components/CapabilitiesReveal.js'
 
 history.scrollRestoration = 'manual'
 new InterfaceSounds().setup()
+
+let availableMaterials = Object.values(MATERIALS)
+settings.halo.material = availableMaterials[Math.floor(Math.random() * availableMaterials.length)]
 
 //Dev only, delete at release. Loads before modules so stored tweaks apply from the first frame
 const debug = new URLSearchParams(location.search).has('debug') ? new (await import('./core/Debug.js')).default(settings) : null
@@ -28,11 +38,14 @@ await stage.setup()
 
 //Driven by the stage loop so WebGL always reads this frame's scroll
 const lenis = new Lenis(settings.scroll)
+const scrollbar = new Scrollbar(lenis)
+scrollbar.setup()
 const homeScrollLoop = new HomeScrollLoop(lenis)
 const scroll = {
     update: (delta, elapsed) => {
         homeScrollLoop.update()
         lenis.raf(elapsed * 1000)
+        scrollbar.update()
     },
     resize: () => homeScrollLoop.resize()
 }
@@ -52,8 +65,25 @@ preloader.setup()
 
 //Everything the site needs before it shows
 preloader.wait(halo.loaded)
-preloader.wait(haloSlider.preload())
+preloader.wait(haloSlider.load())
 preloader.wait(document.fonts.ready.then(() => haloTimeline.measure())) //Fonts shift the layout the halo measures
+let aboutShowreel = document.querySelector('[data-page="about"] .about-reel__trigger video')
+if (aboutShowreel) {
+    preloader.wait(new Promise((resolve, reject) => {
+        if (aboutShowreel.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) return resolve()
+        let onLoaded = () => { cleanup(); resolve() }
+        let onError = () => { cleanup(); reject(aboutShowreel.error ?? new Error('About showreel failed to load')) }
+        let cleanup = () => {
+            aboutShowreel.removeEventListener('loadeddata', onLoaded)
+            aboutShowreel.removeEventListener('error', onError)
+        }
+        aboutShowreel.addEventListener('loadeddata', onLoaded, { once: true })
+        aboutShowreel.addEventListener('error', onError, { once: true })
+        if (aboutShowreel.error) return onError()
+        aboutShowreel.preload = 'auto'
+        aboutShowreel.load()
+    }))
+}
 
 stage.add(scroll, haloTimeline, preloader)
 const powder = new PowderLook(stage, halo, haloTimeline, settings.halo)
@@ -62,7 +92,7 @@ preloader.wait(powder.warmTransitions())
 debug?.setup({ stage, halo, haloTimeline, powder })
 
 lenis.stop()
-preloader.play().then(() => lenis.start())
+const introFinished = preloader.play()
 
 //Pages, keyed by data-page: the halo timeline they play and the WebGL modules they run. Unlisted pages get the halo in the header
 const PAGES = {
@@ -71,44 +101,55 @@ const PAGES = {
 const DEFAULT_PAGE = { timeline: 'header', modules: [] }
 
 //DOM components, mounted per page from <section data-component="name">, each gets the element and this context
-const COMPONENTS = { intro: Intro, 'hero-media': HeroMedia, showreel: Showreel, clients: Clients, awards: Awards }
+const COMPONENTS = {
+    intro: Intro, 'hero-media': HeroMedia, showreel: Showreel, clients: Clients, awards: Awards,
+    'about-showreel': AboutShowreel, 'about-ideas': AboutIdeas, 'about-process': AboutProcess,
+    'capabilities-reveal': CapabilitiesReveal
+}
 const context = { stage, halo, haloTimeline, preloader, getScroll, settings, scroll: lenis }
 
 //The header lives outside the pages, so its intro mounts once
 const header = document.querySelector('.header')
 new Intro(header, context).setup()
+preloader.revealing.then(() => header.classList.add('header--revealing'))
 const headerMenu = new HeaderMenu(header, lenis)
 headerMenu.setup()
 
-let pageModules = [], components = []
-const showPage = (content) => {
+let pageModules = [], components = [], headerPreloading = false
+const showPage = (content, resetScroll = false) => {
+    homeScrollLoop.destroy()
+    components.forEach(component => component.destroy())
+    if (resetScroll) lenis.scrollTo(0, { immediate: true, force: true })
+
     const page = PAGES[content.dataset.page] ?? DEFAULT_PAGE
     stage.remove(...pageModules)
     pageModules.forEach(module => module.hide?.())
     pageModules = page.modules
     stage.add(...pageModules)
-    haloTimeline.play(page.timeline)
+    headerPreloading = !resetScroll && page.timeline === 'header'
+    haloTimeline.play(headerPreloading ? 'aboutPreloader' : page.timeline)
 
-    components.forEach(component => component.destroy())
     components = [...content.querySelectorAll('[data-component]')]
         .filter(element => COMPONENTS[element.dataset.component])
         .map(element => new COMPONENTS[element.dataset.component](element, context))
     if (page.loop) homeScrollLoop.setup(content)
+    haloSlider.mount(content)
     components.forEach(component => component.setup())
+    lenis.resize()
     haloTimeline.measure()
 }
 
 //Router
-const router = new Core({ transitions: { default: Fade } })
+const router = new Core({ transitions: { default: Fade, menu: MenuTransition } })
 
-router.on('NAVIGATE_OUT', () => {
+router.on('NAVIGATE_OUT', ({ trigger }) => {
+    if (trigger?.dataset?.transition === 'menu') MenuTransition.prepare(headerMenu.ellipse)
     headerMenu.setOpen(false)
+    if (trigger?.dataset?.transition === 'menu') headerMenu.finishAnimation()
     lenis.stop()
 })
 router.on('NAVIGATE_IN', ({ to }) => {
-    homeScrollLoop.destroy()
-    lenis.scrollTo(0, { immediate: true, force: true })
-    showPage(to.content)
+    showPage(to.renderer.content, true)
 })
 router.on('NAVIGATE_END', () => {
     lenis.start()
@@ -116,3 +157,12 @@ router.on('NAVIGATE_END', () => {
 })
 
 showPage(document.querySelector('[data-page]'))
+preloader.revealing.then(() => {
+    if (!headerPreloading) return
+    headerPreloading = false
+    haloTimeline.play('header')
+})
+introFinished.then(() => {
+    lenis.start()
+    if (location.hash) headerMenu.scrollTo(location.hash)
+})

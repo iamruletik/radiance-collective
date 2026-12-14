@@ -1,0 +1,109 @@
+.capabilities__headline {
+    width: auto;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.capabilities__headline-text {
+    text-align: center;
+    font-size: 4.8rem;
+    font-family: 'Editorial New', serif; 
+    font-weight: 200; 
+    letter-spacing: -.02em;
+    line-height: 0.9;
+}
+
+.capabilities__headline-text [data-line] { display: inline-block; }
+
+.capabilities__wrapper {
+    padding-bottom: 20rem;
+}
+
+.capabilities__content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2.4rem;
+}
+
+.capabilities__content-grid {
+    position: relative;
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1.75fr 2fr;
+    column-gap: 3.2rem;
+    row-gap: 5.6rem;
+}
+
+.capabilities__number {
+    position: absolute;
+    top: -9.4rem;
+    left: calc(50% - 20.1rem);
+    width: 13.1rem;
+    height: 9.2rem;
+}
+
+.capabilities__wrapper:nth-of-type(2) .capabilities__number {
+    transform: translateX(-4rem);
+}
+
+.capabilities__wrapper:nth-of-type(3) .capabilities__number {
+    grid-column: 2;
+    left: 10rem;
+}
+
+.align__right {
+    text-align: right;
+    align-items: end;
+}
+
+.second__column {
+    grid-column: 2 / 3;
+}
+
+.capabilities__grid-item h1 {
+    font-family: 'Editorial New', serif; 
+    font-weight: 300; 
+    letter-spacing: -.02em;
+    line-height: 0.75;
+    font-size: 15.2rem;
+}
+
+.capabilities__item-label {
+    font-family: 'RT Obligat Radiance';
+    font-weight: 500; 
+    letter-spacing: -.01em;
+    line-height: 1.1;
+    font-size: 2.4rem;
+    max-width: 25.4rem;
+    margin-left: auto;
+}
+
+.capabilities__item-text {
+    max-width: 47rem;
+    font: 500 1.6rem/1.4 'Helvetica Now Display', sans-serif;
+    letter-spacing: -.01em;
+}
+
+.capabilities__list-point {
+    display: grid;
+    grid-template-columns: 6.8rem 1fr;
+    align-items: start;
+    min-height: 5.7rem;
+    padding: 1.4rem 0;
+    border-bottom: 1px solid #d6d6d6;
+    font-family: 'RT Obligat Radiance', sans-serif;
+    font-weight: 500;
+    line-height: 1.18;
+    letter-spacing: -.01em;
+}
+
+.capabilities__list-point__number { font-size: 1.6rem; }
+.capabilities__list-point__overview { font-size: 2.4rem; }
+
+.capabilities :is(.capabilities__headline-text, .capabilities__grid-item h1, .capabilities__number, .capabilities__item-label, .capabilities__item-text, .capabilities__list-point, .footer__headline, .footer__story, .footer__email, .footer__contact p):not(.reveal-ready) {
+    visibility: hidden;
+}
+
