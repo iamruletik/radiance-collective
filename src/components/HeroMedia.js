@@ -20,12 +20,24 @@ export default class HeroMedia {
         let { signal } = this.events
         this.trigger.addEventListener('click', this.open, { signal })
         this.backdrop.addEventListener('click', this.close, { signal })
+        this.panel.addEventListener('click', this.close, { signal })
         this.closeButton.addEventListener('click', this.close, { signal })
+        this.dialog.addEventListener('pointermove', this.moveCursor, { signal })
+        this.dialog.addEventListener('pointerleave', this.hideCursor, { signal })
         this.dialog.addEventListener('cancel', event => {
             event.preventDefault()
             this.close()
         }, { signal })
     }
+
+    moveCursor = event => {
+        if (event.pointerType !== 'mouse') return this.hideCursor()
+        this.dialog.style.setProperty('--hero-pointer-x', `${event.clientX}px`)
+        this.dialog.style.setProperty('--hero-pointer-y', `${event.clientY}px`)
+        this.dialog.setAttribute('data-hero-pointer', '')
+    }
+
+    hideCursor = () => this.dialog.removeAttribute('data-hero-pointer')
 
     tileFrame() {
         let tile = this.trigger.getBoundingClientRect()
@@ -39,12 +51,11 @@ export default class HeroMedia {
         }
     }
 
-    animate(panelFrames, backdropOpacity, buttonOpacity, duration) {
+    animate(panelFrames, backdropOpacity, duration) {
         let options = { duration, easing: PANEL_EASING, fill: 'both' }
         this.animations = [
             this.panel.animate(panelFrames, options),
-            this.backdrop.animate({ opacity: backdropOpacity }, options),
-            this.closeButton.animate({ opacity: buttonOpacity }, options)
+            this.backdrop.animate({ opacity: backdropOpacity }, options)
         ]
     }
 
@@ -55,7 +66,7 @@ export default class HeroMedia {
         this.trigger.classList.add('is-expanded')
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
         let expanded = { transform: 'none', borderRadius: getComputedStyle(this.panel).borderRadius }
-        this.animate([this.tileFrame(), expanded], [0, 1], [0, 1], EXPAND_DURATION)
+        this.animate([this.tileFrame(), expanded], [0, 1], EXPAND_DURATION)
     }
 
     close = () => {
@@ -68,9 +79,8 @@ export default class HeroMedia {
         let style = getComputedStyle(this.panel)
         let current = { transform: style.transform, borderRadius: style.borderRadius }
         let backdropOpacity = getComputedStyle(this.backdrop).opacity
-        let buttonOpacity = getComputedStyle(this.closeButton).opacity
         this.cancelAnimations()
-        this.animate([current, this.tileFrame()], [backdropOpacity, 0], [buttonOpacity, 0], COLLAPSE_DURATION)
+        this.animate([current, this.tileFrame()], [backdropOpacity, 0], COLLAPSE_DURATION)
         this.animations[0].finished.then(() => this.finish(), () => {})
     }
 
@@ -82,6 +92,7 @@ export default class HeroMedia {
     finish(restoreScroll = true) {
         this.cancelAnimations()
         this.closing = false
+        this.hideCursor()
         if (!this.dialog.open) return
         this.trigger.classList.remove('is-expanded')
         this.dialog.close()

@@ -71,6 +71,7 @@
 .hero__media--together { background-image: url('/exp/radiance-footer-to-hero/assets/story-together.png'); }
 @media (hover: hover) {
     .hero__media:hover { transform: scale(1.05); }
+    .hero__media--flowers:hover { transform: scale(1.25); }
 }
 @media (prefers-reduced-motion: reduce) {
     .hero__media { transition: none; }
@@ -110,18 +111,25 @@ button.hero__media { cursor: pointer; }
 }
 .hero-media-dialog__close {
     position: absolute;
-    inset-block-start: calc(50% - var(--hero-media-height) * .22);
-    inset-inline-start: min(calc(50% + var(--hero-media-width) / 2 + 10rem), calc(100% - 9rem));
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.hero-media-dialog__cursor {
+    position: fixed;
+    top: 0;
+    left: 0;
+    transform: translate(var(--hero-pointer-x, 0px), var(--hero-pointer-y, 0px)) translate(-50%, -50%);
+    pointer-events: none;
+    visibility: hidden;
     font: 200 2.8rem/1 'Editorial New', serif;
     letter-spacing: -.03em;
     white-space: nowrap;
 }
-@media (max-width: 768px) {
-    .hero-media-dialog__close {
-        inset-block-start: calc((100% - var(--hero-media-height)) / 2 - 4.5rem);
-        inset-inline-start: auto;
-        inset-inline-end: 2rem;
-    }
+@media (any-hover: hover) {
+    .hero-media-dialog[data-hero-pointer] { cursor: none; }
+    .hero-media-dialog[data-hero-pointer] .hero-media-dialog__cursor { visibility: visible; }
 }
 
 .hero__about {
