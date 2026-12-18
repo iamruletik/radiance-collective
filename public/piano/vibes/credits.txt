@@ -1,0 +1,4 @@
+Vibraphone, FluidR3 GM by Frank Wen. MP3 samples rendered by MIDI.js Soundfonts (Gleitz).
+https://gleitz.github.io/midi-js-soundfonts/
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+A3, C4, D4, E4 and G4 extracted unchanged.

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" class="is-loading" data-experiments>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visual Experiments &mdash; Radiance Collective</title>
+    <link rel="stylesheet" href="/src/styles/base.css">
+</head>
+<body>
+    <canvas class="webgl"></canvas>
+
+    <!-- include: src/partials/header.html -->
+
+    <main data-taxi>
+        <div class="experiments" data-taxi-view data-page="experiments">
+            <div class="experiments__canvas" data-component="experiments" data-lenis-prevent aria-label="Drag to explore the gallery"></div>
+            <h1>Visual Experiments</h1>
+            <dialog aria-label="Full image"><button aria-label="Close image"><img alt=""></button></dialog>
+        </div>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>

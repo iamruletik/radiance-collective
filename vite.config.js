@@ -13,5 +13,5 @@ const partials = {
 //Root pages and directory index pages
 export default defineConfig({
     plugins: [partials],
-    build: { rolldownOptions: { input: globSync(['*.html', 'about/index.html', 'capabilities/index.html']) } }
+    build: { rolldownOptions: { input: globSync(['*.html', 'about/index.html', 'capabilities/index.html', 'visual-experiments/index.html']) } }
 })

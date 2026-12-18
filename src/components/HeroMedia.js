@@ -7,6 +7,7 @@ const PANEL_EASING = `cubic-bezier(${REVEAL_EASE.join(',')})`
 export default class HeroMedia {
     constructor(trigger, { scroll }) {
         this.trigger = trigger
+        this.video = trigger.querySelector('video')
         this.scroll = scroll
         this.events = new AbortController()
         this.dialog = trigger.closest('.home').querySelector('.hero-media-dialog')
@@ -18,7 +19,7 @@ export default class HeroMedia {
 
     setup() {
         let { signal } = this.events
-        this.trigger.addEventListener('click', this.open, { signal })
+        this.trigger.closest('.hero__explore').addEventListener('click', this.open, { signal })
         this.backdrop.addEventListener('click', this.close, { signal })
         this.panel.addEventListener('click', this.close, { signal })
         this.closeButton.addEventListener('click', this.close, { signal })
@@ -63,6 +64,12 @@ export default class HeroMedia {
         if (this.dialog.open || this.scroll.isStopped) return
         this.scroll.stop()
         this.dialog.showModal()
+        this.panel.append(this.video)
+        this.video.muted = false
+        this.video.play().catch(() => {
+            this.video.muted = true
+            this.video.play().catch(() => {})
+        })
         this.trigger.classList.add('is-expanded')
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
         let expanded = { transform: 'none', borderRadius: getComputedStyle(this.panel).borderRadius }
@@ -95,7 +102,10 @@ export default class HeroMedia {
         this.hideCursor()
         if (!this.dialog.open) return
         this.trigger.classList.remove('is-expanded')
+        this.video.muted = true
+        this.trigger.append(this.video)
         this.dialog.close()
+        this.video.play().catch(() => {})
         if (restoreScroll) {
             this.scroll.start()
             this.trigger.focus({ preventScroll: true })

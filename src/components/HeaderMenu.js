@@ -1,5 +1,5 @@
 const FRAMES_PER_MILLISECOND = 60 / 1000
-const BUTTON_WIDTH = 37
+const BUTTON_WIDTH = 39
 const DEGREES_TO_RADIANS = Math.PI / 180
 
 //Oval and Icon Keyframes

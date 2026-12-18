@@ -43,7 +43,7 @@
     font-family: 'Editorial New', serif;
     font-weight: 300;
     font-size: 10rem;
-    line-height: 0.85;
+    line-height: 0.7;
     letter-spacing: -0.03em;
 }
 
@@ -54,13 +54,41 @@
     align-items: center;
 }
 
-.hero__underline { text-decoration: underline; text-decoration-thickness: 0.035em; }
+.hero__underline {
+    position: relative;
+    text-decoration: underline solid currentColor 3px;
+    text-underline-offset: 8px;
+    text-decoration-skip-ink: auto;
+}
+.hero__description:has(a.hero__underline:is(:hover, :focus-visible)) a.hero__underline,
+.hero__explore:has(.reveal-line:hover, :focus-visible) .hero__underline {
+    text-decoration-color: transparent;
+    &::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 -13px;
+        height: 13px;
+        pointer-events: none;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='13'%3E%3Cpath d='M-9 6.5 Q0 -3 9 6.5 T27 6.5 T45 6.5' fill='none' stroke='black' stroke-width='3'/%3E%3C/svg%3E") repeat-x;
+        animation: underline-wave .75s linear infinite;
+    }
+}
+@keyframes underline-wave { to { background-position-x: -36px; } }
+@media (prefers-reduced-motion: reduce) { .hero__description .hero__underline::after { animation: none !important; } }
+.hero__explore:has(.reveal-line:hover, :focus-visible) {
+    position: relative;
+    z-index: var(--layer-over-canvas);
+}
+.hero__explore > .reveal-line { width: max-content; margin-inline: auto; }
+button.hero__media--flowers { overflow: hidden; transition: transform .7s cubic-bezier(.87,0,.13,1); }
+.hero__media--flowers video, .hero-media-dialog__panel video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero-media-dialog__panel { overflow: hidden; }
 
 /* Placeholder for the animated media between words */
 .hero__media {
     width: 10rem;
     height: 12rem;
-    margin: 0 3rem;
+    margin: 0 1rem;
     border-radius: 1.8rem;
     background: #d9d9d9;
     background-size: cover;
@@ -68,10 +96,10 @@
     transition: transform 250ms ease;
 }
 .hero__media--flowers { background-image: url('/exp/radiance-footer-to-hero/assets/story-reel-tile.png'); }
-.hero__media--together { background-image: url('/exp/radiance-footer-to-hero/assets/story-together.png'); }
+.hero__media--together { margin: 0 2rem 0 0; background-image: url('/exp/radiance-footer-to-hero/assets/story-together.png'); }
 @media (hover: hover) {
     .hero__media:hover { transform: scale(1.05); }
-    .hero__media--flowers:hover { transform: scale(1.25); }
+    .hero__explore .reveal-line:hover .hero__media--flowers { transform: scale(1.25); }
 }
 @media (prefers-reduced-motion: reduce) {
     .hero__media { transition: none; }

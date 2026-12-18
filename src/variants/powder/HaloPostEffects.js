@@ -119,6 +119,7 @@ export default class HaloPostEffects {
     }
 
     update(delta, hoverEnabled = true) {
+        this.pointerHit = undefined;
         if (!this.active) return;
         const { canvas, camera } = this.stage;
         const { width, height, left, top } = canvas.getBoundingClientRect();
@@ -141,6 +142,7 @@ export default class HaloPostEffects {
                 this.raycaster.setFromCamera(this.ndc, camera);
                 this.hits.length = 0;
                 hit = this.raycaster.intersectObject(target, false, this.hits).length > 0;
+                this.pointerHit = hit;
                 if (hit) this.cursor.value.set(x / width, y / height);
             }
         }

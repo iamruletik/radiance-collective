@@ -1,0 +1,32 @@
+Adobe After Effects v25.3.2 Windows 64 render log for project “icons.aep”
+
+Rendering started on 12/18/2026 at 7:39:38 AM
+
+  12/18/2026 7:39:38 AM: Starting composition “01 | Полная иконка”.
+
+  Output To: C:\Users\iam\Desktop\radiance-collective\assets\video\capabilities\01.mp4    12/18/2026 7:39:41 AM: Finished composition “01 | Полная иконка”.
+
+
+  12/18/2026 7:39:41 AM: Starting composition “02 | Полная иконка”.
+
+  Output To: C:\Users\iam\Desktop\radiance-collective\assets\video\capabilities\02.mp4    12/18/2026 7:39:43 AM: Finished composition “02 | Полная иконка”.
+
+
+  12/18/2026 7:39:43 AM: Starting composition “03 | Полная иконка”.
+
+  Output To: C:\Users\iam\Desktop\radiance-collective\assets\video\capabilities\03.mp4    12/18/2026 7:40:22 AM: Finished composition “03 | Полная иконка”.
+
+
+  12/18/2026 7:40:22 AM: Starting composition “04 | Полная иконка”.
+
+  Output To: C:\Users\iam\Desktop\radiance-collective\assets\video\capabilities\04.mp4    12/18/2026 7:40:35 AM: Finished composition “04 | Полная иконка”.
+
+
+  12/18/2026 7:40:35 AM: Starting composition “05 | Cube Shifts с точкой”.
+
+  Output To: C:\Users\iam\Desktop\radiance-collective\capabilities\05.mp4    12/18/2026 7:40:39 AM: Finished composition “05 | Cube Shifts с точкой”.
+
+
+  Total Time Elapsed: 1 Min, 1 Sec
+Log closed on 12/18/2026 at 7:40:39 AM
+

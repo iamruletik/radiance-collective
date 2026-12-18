@@ -17,7 +17,7 @@
 
 .capabilities__headline-text [data-line] { display: inline-block; }
 
-.capabilities__wrapper {
+.capabilities__wrapper:not(:last-of-type) {
     padding-bottom: 20rem;
 }
 

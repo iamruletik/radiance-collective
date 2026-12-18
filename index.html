@@ -24,16 +24,16 @@
                 </div>
 
                 <p class="hero__description" data-reveal="after-header">
-                    <span class="hero__line" data-line><span class="hero__underline">branding</span></span>
-                    <span class="hero__line" data-line><span class="hero__underline">&amp; digital.</span></span>
+                    <span class="hero__line" data-line><a class="hero__underline" href="/capabilities/">branding</a></span>
+                    <span class="hero__line" data-line><a class="hero__underline" href="/capabilities/">&amp; digital.</a></span>
                     <span class="hero__line" data-line>we ask questions,</span>
-                    <span class="hero__line" data-line><span class="hero__underline">explore</span> <button class="hero__media hero__media--flowers" type="button" data-component="hero-media" aria-label="Open hero media" aria-haspopup="dialog" aria-controls="hero-media-dialog"></button> <span class="hero__underline">deeply,</span></span>
+                    <span class="hero__line hero__explore" data-line><span class="hero__underline">explore</span> <button class="hero__media hero__media--flowers" type="button" data-component="hero-media" aria-label="Open hero media" aria-haspopup="dialog" aria-controls="hero-media-dialog"><video src="https://storage.googleapis.com/radiance/radiance-collective/short-radiance.mp4" muted autoplay loop playsinline aria-hidden="true"></video></button> <span class="hero__underline">deeply,</span></span>
                     <span class="hero__line" data-line>and create</span>
                     <span class="hero__line" data-line><span class="hero__media hero__media--together" aria-hidden="true"></span> together</span>
                 </p>
 
                 <div class="hero__about" data-reveal>
-                    <a href="/about/"><span data-line>(About us) →</span></a>
+                    <a href="/about/"><span data-line><span class="bracket-link"><span class="bracket bracket--left" aria-hidden="true"></span>About us<span class="bracket bracket--right" aria-hidden="true"></span></span></span></a>
                 </div>
             </section>
 
@@ -46,7 +46,7 @@
 
             <section class="about-reel" data-component="about-showreel" data-halo-section="showreel" aria-label="Showreel">
                 <button class="about-reel__trigger" type="button" aria-label="Play the Radiance showreel" aria-haspopup="dialog" aria-controls="home-showreel">
-                    <video src="https://storage.googleapis.com/radiance/showreel26.mp4" muted loop playsinline preload="metadata" aria-hidden="true"></video>
+                    <video src="https://storage.googleapis.com/radiance/radiance-collective/showreel26-compressed.mp4" muted loop playsinline preload="metadata" aria-hidden="true"></video>
                     <span class="about-reel__cursor" aria-hidden="true">Play &rarr;</span>
                 </button>
                 <dialog class="about-player" id="home-showreel" aria-label="Radiance showreel">
@@ -65,7 +65,7 @@
                     </div>
 
                     <div class="clients__item">
-                        <h3 class="clients__title"><span>Startups</span></h3>
+                        <h3 class="clients__title"><span>01 Startups</span></h3>
                         <p class="clients__lead"><span>Moving fast without</span><span>cutting corners.</span></p>
                         <p class="clients__text">
                             <span>You need to move quickly, test ideas, and make</span>
@@ -77,7 +77,7 @@
                     </div>
 
                     <div class="clients__item">
-                        <h3 class="clients__title"><span>Growing</span><span>companies</span></h3>
+                        <h3 class="clients__title"><span>02 Growing companies</span></h3>
                         <p class="clients__lead"><span>Making the next step</span><span>feel like one.</span></p>
                         <p class="clients__text">
                             <span>As companies grow, brands and products</span>
@@ -89,7 +89,7 @@
                     </div>
 
                     <div class="clients__item">
-                        <h3 class="clients__title"><span>Established</span><span>brands</span></h3>
+                        <h3 class="clients__title"><span>03 Established brands</span></h3>
                         <p class="clients__lead"><span>Finding what’s next..</span></p>
                         <p class="clients__text">
                             <span>We help companies rethink how they look,</span>
@@ -98,10 +98,7 @@
                             <span>in the first place.</span>
                         </p>
                     </div>
-
-                    <div class="clients__item clients__item--projects" aria-hidden="true">
-                        <h2 class="clients__heading"><span>A few ideas that became real things</span></h2>
-                    </div>
+                    <div class="clients__heading clients__measure" aria-hidden="true">A few ideas that became real things</div>
                 </div>
                 <div class="projects">
                     <h2 class="projects__intro" hidden><span data-line>A</span> <span data-line>few</span> <span data-line>ideas</span> <span data-line>that</span> <span data-line>became</span> <span data-line>real</span> <span data-line><em>things</em></span></h2>
@@ -115,7 +112,8 @@
                         <span>Awards &amp;<i aria-hidden="true"></i></span>
                         <span>Recognitions<i aria-hidden="true"></i></span>
                     </h2>
-                    <p class="awards__caption">We have received over 35 + awards<br>confirming our competencies</p>
+                    <div class="awards__copy"><p class="awards__caption"><span data-line>We have received over 35 + awards</span><span data-line>confirming our competencies</span></p>
+                    <div class="awards__caption company-summary"><p><span data-line>We've worked with <em>150+ companies across 10&nbsp;countries.</em></span><span data-line>Different people, different challenges, and a lot of stories worth telling.</span></p></div></div>
                     <ul class="awards__list">
                         <li>AWWWARDS (X6)</li>
                         <li>Readymag (X3)</li>
@@ -128,10 +126,7 @@
                     </ul>
                 </div>
             </section>
-            <section class="company-summary" aria-label="Company experience">
-                <p>We've worked with <span>150+ companies across 10&nbsp;countries.</span><br>
-                    Different people, different challenges, and a lot of stories worth telling.</p>
-            </section>
+
             <!-- include: src/partials/footer.html -->
         </div>
     </main>

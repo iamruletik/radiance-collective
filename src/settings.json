@@ -57,7 +57,7 @@
       },
       "awards": { "rotationX": 0.3927, "anchor": "awards" },
       "near": {
-        "rotationX": -0.1,
+        "rotationX": -0.137,
         "positionY": 85,
         "positionZ": 10,
         "lens": 16
@@ -87,33 +87,19 @@
           "pose": "rest",
           "spinTurns": 0
         },
-        {
-          "scroll": 0.25,
-          "pose": "rest",
-          "spinTurns": 0
-        },
-        {
-          "scroll": 0.75,
-          "pose": "rest",
-          "spinTurns": 1
-        },
-        {
-          "section": "showreel",
-          "scroll": 0.7,
-          "pose": "rest",
-          "spinTurns": 1
-        },
+        { "section": "showreel", "scroll": -0.18, "pose": "rest", "spinTurns": 1 },
+        { "section": "showreel", "scroll": 0.7, "pose": "rest", "spinTurns": 1 },
         {
           "section": "clients",
           "scroll": 0,
           "pose": "clients",
-          "spinTurns": 1
+          "spinTurns": 2
         },
         {
           "section": "clients",
           "scroll": 4.26665,
           "pose": "clients",
-          "spinTurns": 4,
+          "spinTurns": 5,
           "skipTurns": 1,
           "easing": "linear"
         },
@@ -121,28 +107,28 @@
           "section": "clients",
           "scroll": 4.56665,
           "pose": "clientsSmall",
-          "spinTurns": 4
+          "spinTurns": 5
         },
         {
           "section": "clients",
           "scroll": 6.06665,
           "pose": "near",
-          "spinTurns": 4
+          "spinTurns": 6
         },
         {
           "section": "clients",
           "scroll": 11.16665,
           "pose": "near",
-          "spinTurns": 4
+          "spinTurns": 6
         },
         {
           "section": "clients",
           "scroll": 11.96665,
           "pose": "awards",
-          "spinTurns": 4
+          "spinTurns": 6
         },
-        { "section": "awards", "scroll": 2.98, "pose": "awards", "spinTurns": 4 },
-        { "section": "awards", "scroll": 3.98, "pose": "awards", "spinTurns": 4 }
+        { "section": "awards", "scroll": 3.98, "pose": "awards", "spinTurns": 6 },
+        { "section": "awards", "scroll": 4.98, "pose": "awards", "spinTurns": 7 }
       ],
       "aboutPreloader": [
         { "scroll": 0, "pose": "aboutPreloader", "spinTurns": 4, "skipTurns": 0.5 }

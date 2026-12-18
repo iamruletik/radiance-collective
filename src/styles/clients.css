@@ -64,7 +64,6 @@ html[data-project-cursor], html[data-project-cursor] * { cursor: none !important
 
 .clients__item { visibility: hidden; }
 .clients__item.is-active { visibility: visible; }
-.clients__item--projects.is-active { visibility: hidden; }
 .clients__item span { display: block; }
 
 /* Box the 3D halo grows into, see the `clients` pose. The hole is 74% of the ring's width (radius 20, tube 3),
@@ -92,7 +91,9 @@ html[data-project-cursor], html[data-project-cursor] * { cursor: none !important
 .clients__title {
     padding-bottom: 2.4rem;
     font-family: 'Helvetica Now Display', sans-serif;
-    font-weight: 400;
+    font-weight: 700;
+    white-space: nowrap;
+    text-transform: uppercase;
     font-size: 1.6rem;
     line-height: 1;
     letter-spacing: -0.03em;
@@ -112,3 +113,16 @@ html[data-project-cursor], html[data-project-cursor] * { cursor: none !important
     line-height: 1.4;
     letter-spacing: -0.01em;
 }
+
+.projects__services {
+    width: 100%;
+    height: 100%;
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: var(--layer-over-canvas);
+    white-space: nowrap;
+    font: 500 max(12px, 1.4rem)/1 'RT Obligat Radiance', sans-serif;
+}
+.projects__caption[hidden] { display: none; }
+
+.clients__measure { visibility: hidden; white-space: nowrap; }

@@ -11,8 +11,13 @@ export default class MenuTransition extends Transition {
     static ellipse = null
     static initialTransform = null
 
-    static prepare(menuEllipse) {
+    static prepare(menuEllipse, trigger) {
+        this.returning = trigger?.pathname === '/'
         let matrix = menuEllipse?.getScreenCTM()
+        if (!matrix || trigger?.dataset?.teleport !== undefined) {
+            let bounds = document.querySelector('.header__menu').getBoundingClientRect()
+            matrix = { a: bounds.width / 2, b: 0, c: 0, d: bounds.height / 2, e: bounds.left + bounds.width / 2, f: bounds.top + bounds.height / 2 }
+        }
         if (!matrix) return
 
         this.overlay?.remove()
@@ -58,7 +63,7 @@ export default class MenuTransition extends Transition {
     }
 
     animate(ellipse, from, to) {
-        let duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : TRANSITION_DURATION
+        let duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : MenuTransition.returning ? 1050 : TRANSITION_DURATION
         return ellipse.animate([{ transform: from }, { transform: to }], {
             duration,
             easing: TRANSITION_EASING,

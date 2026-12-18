@@ -46,6 +46,14 @@ export default class Intro {
         })
     }
 
+    replay() {
+        this.reveals.forEach(({ animation, afterHeader }, index) => {
+            animation.destroy()
+            animation.setup()
+            animation.playIn((index + Number(afterHeader)) * this.settings.cascade)
+        })
+    }
+
     splitLines(block) {
         let text = block.textContent
         let textNode = block.firstChild

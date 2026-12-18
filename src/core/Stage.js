@@ -81,7 +81,11 @@ export default class Stage {
         this.camera.lookAt(this.lookTarget)
 
         this.modules.forEach(module => module.update(delta, elapsed))
+        let idle = this.suspendRendering && !this.diagramVisible
+        if (idle && this.cleared) return
         this.renderer.clear()
+        this.cleared = idle
+        if (this.cleared) return
         this.modules.forEach(module => module.renderBackground?.(this.renderer))
         this.renderScene()
 

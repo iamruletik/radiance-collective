@@ -5,14 +5,13 @@ import AboutTorus from '../webgl/AboutTorus.js'
 import BlurReveal from './BlurReveal.js'
 
 const PERSPECTIVES = {
-    client: { angle: 5 / 6, description: 'The clientÃ¢â‚¬â„¢s world, their goals, challenges, and what makes their work distinct.' },
+    client: { angle: 5 / 6, description: 'The client\u2019s world, their goals, challenges, and what makes their work distinct.' },
     market: { angle: 1 / 2, description: 'Industry trends, cultural shifts, audience expectations, and emerging opportunities.' },
     radiance: { angle: 1 / 6, description: 'Our taste, experience, and point of view.' }
 }
-const APPROACH_END = .15
-const FADE_END = .65
+const COPY_FADE_PORTION = .35
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
-const REVEAL_CASCADE_SECONDS = 0.35
+const COPY_ENTRY = .88
 const COPY_REVEAL_DURATION_MULTIPLIER = .5
 const FLIGHT_EASE = cubicBezier(.53, 0, .37, .97)
 
@@ -62,12 +61,8 @@ export default class AboutIdeas {
     setup() {
         if (this.reveals.length) {
             this.reveals.forEach(reveal => reveal.setup())
-            this.revealObserver = new IntersectionObserver(([entry]) => {
-                if (!entry.isIntersecting || this.events.signal.aborted) return
-                this.revealObserver.disconnect()
-                this.reveals.forEach((reveal, index) => reveal.playIn(index * REVEAL_CASCADE_SECONDS))
-            })
-            this.revealObserver.observe(this.revealBlocks[0])
+            this.pendingReveal = true
+            this.pendingCopy = true
         } else {
             this.revealBlocks.forEach(block => block.classList.add('reveal-ready'))
         }
@@ -185,12 +180,26 @@ export default class AboutIdeas {
         let copy = this.element.querySelector('.about-ideas__copy').getBoundingClientRect()
         let height = document.documentElement.clientHeight
         let limit = Math.max(0, document.scrollingElement.scrollHeight - height)
-        this.flightStart = MathUtils.clamp(window.scrollY + copy.top + copy.height / 2 - height * .79, 0, Math.max(0, limit - 1))
-        this.flightDistance = Math.max(1, Math.min(height * 1.25, limit - this.flightStart))
+        let heading = this.revealBlocks[0].getBoundingClientRect()
+        this.revealStart = window.scrollY + heading.top + heading.height / 2 - height / 2
+        this.copyStart = window.scrollY + copy.top - height * COPY_ENTRY
+        let diagram = this.diagram.getBoundingClientRect()
+        this.flightStart = window.scrollY + copy.top + copy.height / 2 - height / 2
+        let diagramCenter = window.scrollY + diagram.top + diagram.height / 2 - height / 2
+        this.flightDistance = Math.max(1, Math.min(diagramCenter, limit) - this.flightStart)
     }
 
     update(delta) {
+        if (this.pendingReveal && window.scrollY >= this.revealStart) {
+            this.pendingReveal = false
+            this.reveals[0].playIn()
+        }
+        if (this.pendingCopy && window.scrollY >= this.copyStart) {
+            this.pendingCopy = false
+            this.reveals[1].playIn()
+        }
         if (!this.torus) return
+        this.stage.diagramVisible = this.inView
         this.torus.group.visible = this.inView
         if (!this.inView) return
 
@@ -207,7 +216,7 @@ export default class AboutIdeas {
         }
         let progress = this.reducedMotion.matches ? 1 : MathUtils.clamp((window.scrollY - this.flightStart) / this.flightDistance, 0, 1)
         let settled = progress >= 1 - .5 / this.flightDistance
-        let flying = progress > FADE_END && !settled
+        let flying = progress > 0 && !settled
         let placements = this.labels.map(label => ({
             ...label,
             horizontalInset: label.button.offsetWidth / 2,
@@ -217,12 +226,12 @@ export default class AboutIdeas {
         this.torus.layout(bounds, viewport, delta, !this.reducedMotion.matches)
         this.diagram.setAttribute('data-live', '')
         this.diagram.toggleAttribute('data-settled', settled)
-        this.element.style.setProperty('--about-copy-opacity', this.reducedMotion.matches ? 1 : 1 - easeReveal(MathUtils.clamp((progress - APPROACH_END) / (FADE_END - APPROACH_END), 0, 1)))
+        this.element.style.setProperty('--about-copy-opacity', this.reducedMotion.matches ? 1 : 1 - easeReveal(MathUtils.clamp(progress / COPY_FADE_PORTION, 0, 1)))
         this.element.style.setProperty('--about-word-opacity', this.reducedMotion.matches || (!flying && !settled) ? 1 : 0)
         this.flight.hidden = !flying
         this.positionRegions(bounds)
 
-        let flightProgress = FLIGHT_EASE(Math.max(0, (progress - FADE_END) / (1 - FADE_END)))
+        let flightProgress = FLIGHT_EASE(progress)
         for (let { name, button, overlay, horizontalInset, source, word } of placements) {
             let point = this.torus.projectLabel(PERSPECTIVES[name].angle, bounds, horizontalInset * 2)
             point.x = MathUtils.clamp(point.x, horizontalInset, bounds.width - horizontalInset)
@@ -242,7 +251,7 @@ export default class AboutIdeas {
 
     destroy() {
         this.events.abort()
-        this.revealObserver?.disconnect()
+        this.stage.diagramVisible = false
         this.reveals.forEach(reveal => reveal.destroy())
         this.observer.disconnect()
         this.layoutObserver.disconnect()

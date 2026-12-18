@@ -23,12 +23,11 @@ const screenTop = (element, box) => {
 //A pose with an `anchor` fits the ring inside the [data-halo-anchor] box of that name, as if it were an element in it, at any lens
 //A pose with its own `lens` (mm) eases the camera to it, e.g. a wide lens to sit inside the ring. Without one it uses the stage lens
 export default class HaloTimeline {
-    constructor(halo, settings, stage, getScroll, getLoop) {
+    constructor(halo, settings, stage, getScroll) {
         this.halo = halo
         this.settings = settings
         this.stage = stage
         this.getScroll = getScroll
-        this.getLoop = getLoop
         this.timeline = 'home'
         this.pose = null
         this.sections = {}
@@ -38,11 +37,12 @@ export default class HaloTimeline {
 
     setup() { this.measure() }
 
-    play(timeline) {
-        this.headerTransition = this.timeline === 'aboutPreloader' && timeline === 'header' && this.pose
-            ? { from: { ...this.pose }, elapsed: 0 }
+    play(timeline, teleport = false) {
+        this.headerTransition = (teleport || this.timeline !== 'header') && timeline === 'header' && this.pose
+            ? { from: { ...this.pose }, elapsed: 0, duration: teleport ? .68 : HEADER_TRANSITION_DURATION }
             : null
         this.timeline = timeline
+        this.teleporting = teleport
         this.previousScroll = undefined
         this.measure()
     }
@@ -87,8 +87,9 @@ export default class HaloTimeline {
                 }
             })]
         }))
+        ;[this.rangeStart, this.rangeEnd] = this.range('clients', 'near')
         let home = this.keyframes.home
-        this.loopRotationSpan = home.at(-1).rotationX - home[0].rotationX
+        if (this.sections.showreel != null) home[1].scroll = Math.max(.1, home[1].scroll)
 
         //Temporary until real content after the timeline defines the page length
         document.documentElement.style.setProperty('--halo-timeline-length', home.at(-1).scroll + 1)
@@ -110,7 +111,7 @@ export default class HaloTimeline {
             const ringHeight = ringWidth * Math.abs(Math.sin(pose.rotationX)) + 2 * tube * Math.abs(Math.cos(pose.rotationX)) //Tilted torus seen from above
             const anchorScale = pose.anchorScale ?? 1
             const distance = Math.max(ringWidth / (box.width * anchorScale), ringHeight / (box.height * anchorScale)) * viewportHeight / (2 * halfView)
-            const centerY = (screenTop(element, box) + box.height / 2) / viewportHeight * 2 - 1 //-1 top, 1 bottom of the screen
+            const centerY = name === 'logo' ? -1 - 2 * box.width / viewportHeight : (screenTop(element, box) + box.height / 2) / viewportHeight * 2 - 1 //-1 top, 1 bottom of the screen
 
             this.anchored[name] = {
                 rotationX: pose.rotationX,
@@ -120,20 +121,9 @@ export default class HaloTimeline {
         }
     }
 
-    sample(scroll, loop) {
+    sample(scroll) {
         const { poses } = this.settings
         const keyframes = this.keyframes[this.timeline]
-        if (loop && scroll >= loop.start) {
-            let start = this.sample(loop.start)
-            let end = this.sample(0)
-            let progress = smootherstep(scroll, loop.start, loop.end)
-            return {
-                rotationX: lerp(start.rotationX, end.rotationX + this.loopRotationSpan, progress),
-                positionY: lerp(start.positionY, end.positionY, progress),
-                positionZ: lerp(start.positionZ, end.positionZ, progress),
-                fov: lerp(start.fov, end.fov, progress)
-            }
-        }
         const index = Math.max(keyframes.findLastIndex(keyframe => keyframe.scroll <= scroll), 0)
         const from = keyframes[index], to = keyframes[index + 1] ?? from
         const progress = to.easing == 'linear' ? clamp(inverseLerp(from.scroll, to.scroll, scroll), 0, 1) : smootherstep(scroll, from.scroll, to.scroll)
@@ -153,30 +143,49 @@ export default class HaloTimeline {
         const { smoothing, idleAmplitude, idlePeriod } = this.settings
         const { camera } = this.stage
         const scroll = this.getScroll()
-        const loop = this.timeline === 'home' ? this.getLoop?.() : undefined
         let keyframes = this.keyframes[this.timeline]
-        if (loop) {
-            let scrollJump = scroll - (this.previousScroll ?? scroll)
-            // Keep the displayed angle continuous when Lenis wraps the scroll position.
-            if (this.pose && Math.abs(scrollJump) > loop.end / 2) {
-                this.pose.rotationX += Math.sign(scrollJump) * this.loopRotationSpan
+        let target = this.sample(scroll)
+        if (this.timeline === 'home' && this.sections.showreel != null) {
+            // Keep the scale keys independent of the flip at the moving lower rim.
+            let reelScroll = scroll - this.sections.showreel
+            let rest = this.anchored.rest
+            let halfView = Math.tan(degToRad(target.fov / 2))
+            let center = .5 + rest.positionZ / (2 * (camera.position.y - rest.positionY) * halfView)
+            let crossing = clamp(1 - center, .18, .72)
+            if (reelScroll >= -.18 && scroll < this.sections.clients) {
+                let scaleProgress = smootherstep(reelScroll, .7, 1)
+                let flip = reelScroll < crossing
+                    ? .5 * clamp(inverseLerp(-.18, crossing, reelScroll), 0, 1) ** 2
+                    : .5 + .5 * (1 - (1 - clamp(inverseLerp(crossing, 1, reelScroll), 0, 1)) ** 2)
+                target.rotationX = lerp(rest.rotationX, this.anchored.clients.rotationX, scaleProgress) + TAU * (1 + flip)
             }
         }
-        this.previousScroll = scroll
-        const target = this.sample(scroll, loop)
         let footerPose = this.anchored.aboutPreloader
-        if (this.timeline === 'header' && this.footerRange && footerPose && this.footerRange.end > this.footerRange.start) {
+        if (this.timeline === 'header' && !this.headerTransition && !this.teleporting && this.footerRange && footerPose && this.footerRange.end > this.footerRange.start) {
             let progress = smootherstep(scroll, this.footerRange.start, this.footerRange.end)
             target.positionY = lerp(target.positionY, footerPose.positionY, progress)
             target.positionZ = lerp(target.positionZ, footerPose.positionZ, progress)
             target.rotationX = lerp(target.rotationX, footerPose.rotationX + keyframes[0].rotationX - this.settings.poses.logo.rotationX, progress)
         }
 
+        let suspended = this.timeline === 'header' && !this.headerTransition
+            && (!this.footerRange || scroll <= this.footerRange.start)
+            && this.pose && Math.abs(this.pose.positionZ - target.positionZ) < .05
+        this.stage.suspendRendering = !!suspended
+        this.halo.mesh.visible = !suspended
+        if (suspended) return
+        if (this.flipPose) {
+            let { depth, rotationX, blend } = this.flipPose
+            let rest = this.anchored.rest
+            this.halo.mesh.rotation.x = rotationX
+            this.halo.mesh.position.set(0, camera.position.y - depth, blend * depth * rest.positionZ / (camera.position.y - rest.positionY))
+            return
+        }
         this.pose ??= target
         if (this.headerTransition) {
             let transition = this.headerTransition
             transition.elapsed += delta
-            let progress = smootherstep(transition.elapsed, 0, HEADER_TRANSITION_DURATION)
+            let progress = smootherstep(transition.elapsed, 0, transition.duration)
             let fromDistance = camera.position.y - transition.from.positionY
             let targetDistance = camera.position.y - target.positionY
             let distance = 1 / lerp(1 / fromDistance, 1 / targetDistance, progress)
@@ -192,8 +201,9 @@ export default class HaloTimeline {
         // Reindex the torus at the closed opening so the slider mounts on its original side.
         let reindex = keyframes.findLast(keyframe => keyframe.skipTurns && this.pose.rotationX >= keyframe.rotationX)
         let skippedTurns = reindex?.skippedTurns ?? keyframes[0].skippedTurns
+        let slider = this.timeline === 'home' && scroll >= this.sections.clients + this.rangeStart && scroll <= this.sections.clients + this.rangeEnd
         this.halo.mesh.rotation.x = this.pose.rotationX + skippedTurns * TAU
-            + Math.sin(elapsed * Math.PI / idlePeriod) * idleAmplitude
+            + Math.sin(elapsed * Math.PI / idlePeriod) * idleAmplitude * (slider ? 1 : 2)
         this.halo.mesh.position.set(0, this.pose.positionY, this.pose.positionZ)
 
         if (Math.abs(camera.fov - this.pose.fov) < 1e-4) return

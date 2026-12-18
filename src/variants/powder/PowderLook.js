@@ -153,17 +153,24 @@ export default class PowderLook {
         window.addEventListener('click', this.clickHalo)
     }
 
-    clickHalo(event) {
+    hitHalo(event, useHover = false) {
         if (this.halo.sliderSweep.value < 1 || !this.halo.mesh.visible ||
-            event.target.closest?.('button, a, input, select, textarea, dialog, [data-lenis-prevent], .tp-dfwv')) return
+            event.target?.closest?.('.header, .about-reel, button, a, input, select, textarea, dialog, [data-lenis-prevent], .tp-dfwv')) return
+        if (useHover && this.effects.pointerHit !== undefined) return this.effects.pointerHit
         let { left, top, width, height } = this.stage.canvas.getBoundingClientRect()
         let { raycaster, ndc } = this.effects
         ndc.set((event.clientX - left) / width * 2 - 1, 1 - (event.clientY - top) / height * 2)
         this.stage.camera.updateMatrixWorld()
         this.halo.mesh.updateWorldMatrix(true, false)
         raycaster.setFromCamera(ndc, this.stage.camera)
-        let hit = raycaster.intersectObject(this.halo.mesh, false)[0]
+        return raycaster.intersectObject(this.halo.mesh, false)[0]
+    }
+
+    clickHalo(event) {
+        if (this.blockClick || event.defaultPrevented) return
+        let hit = this.hitHalo(event)
         if (!hit) return
+        this.onHaloClick?.()
         let local = this.halo.mesh.worldToLocal(hit.point)
         let index = MATERIAL_ORDER.indexOf(this.currentMaterial)
         this.selectMaterial(MATERIAL_ORDER[(index + 1) % MATERIAL_ORDER.length], Math.atan2(local.y, local.x))
@@ -448,6 +455,7 @@ export default class PowderLook {
     }
 
     update(delta) {
+        if (this.stage.suspendRendering) return
         for (let [index, sweep] of this.sweeps.entries()) {
             sweep.elapsed += Math.min(delta, MAX_SWEEP_FRAME_SECONDS)
             let fraction = Math.min(1, sweep.elapsed / MATERIAL_CYCLE_SECONDS)
@@ -472,7 +480,7 @@ export default class PowderLook {
                 this.effectScale.value = Math.max(0.02, Math.min(16, ratio))
             }
         }
-        this.effects.update(delta, this.halo.reveal.progress.value >= 1 && this.halo.sliderSweep.value >= 1)
+        this.effects.update(delta, !this.timeline.inAwards && this.halo.reveal.progress.value >= 1 && this.halo.sliderSweep.value >= 1)
         for (let id of this.visibleMaterials) this.finishes.get(id).controller.advance(delta, this.effects)
         if (this.visibleMaterials.size > 1) this.surface.advance(0, this.effects)
         if (this.preset.hoverBloomThreshold !== undefined) {

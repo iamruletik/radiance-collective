@@ -7,8 +7,8 @@
     z-index: var(--layer-header);
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
-    padding: 2.4rem 2.4rem 0;
+    align-items: center;
+    padding: 2.05rem 2.4rem 0;
 }
 
 .header__logo {
@@ -26,10 +26,19 @@
 }
 
 .header__tagline {
+    position: fixed;
+    top: 3.25rem;
+    z-index: var(--layer-header);
+    color: white;
+    mix-blend-mode: difference;
+    pointer-events: none;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
     font-family: 'Editorial New', serif;
     font-weight: 300;
-    font-size: 2rem;
-    line-height: 1;
+    font-size: 2.2rem;
+    line-height: .75;
     letter-spacing: -0.03em;
 }
 
@@ -40,11 +49,11 @@
 
 .header__menu {
     position: absolute;
-    inset-block-start: calc(14 * var(--header-menu-unit));
-    inset-inline-end: calc(14 * var(--header-menu-unit));
+    inset-block-start: calc(13 * var(--header-menu-unit));
+    inset-inline-end: calc(13 * var(--header-menu-unit));
     z-index: 1;
-    width: calc(37 * var(--header-menu-unit));
-    height: calc(37 * var(--header-menu-unit));
+    width: calc(39 * var(--header-menu-unit));
+    height: calc(39 * var(--header-menu-unit));
     transition: opacity 180ms ease-out;
 }
 
@@ -114,9 +123,6 @@
     .header__menu-links a span { transition: none; }
 }
 
-.header__tagline {
-    padding-left: 4rem;
-}
 
 /* Reserved spot the 3D halo fits into on pages other than home, see the `anchor` pose in HaloTimeline.js */
 .header__halo {

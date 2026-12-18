@@ -9,11 +9,12 @@ const CLOSE_DURATION = 900
 const MORPH_EASING = 'cubic-bezier(.76, 0, .24, 1)'
 const FULL_CLIP = 'inset(0px round 0px)'
 const FALLBACK_VIDEO_RATIO = 16 / 9
-const BELOW_FOLD_BASE_HEIGHT = 0.425
+const BELOW_FOLD_BASE_HEIGHT = 0.28
 
 export default class AboutShowreel {
-    constructor(element, { stage, scroll }) {
+    constructor(element, { stage, scroll, pageReady }) {
         this.element = element
+        this.pageReady = pageReady
         this.stage = stage
         this.scroll = scroll
         this.trigger = element.querySelector('.about-reel__trigger')
@@ -45,6 +46,17 @@ export default class AboutShowreel {
             surface.addEventListener('pointerleave', this.hideCursor, { signal })
         }
         this.reducedMotion.addEventListener('change', this.resize, { signal })
+        if (!this.element.dataset.haloSection && !this.reducedMotion.matches) {
+            this.trigger.style.transformOrigin = '50% calc((100% - var(--reel-crop, 0%)) / 2)'
+            this.trigger.style.transform = 'scaleY(0)'
+            this.pageReady.then(() => {
+                if (signal.aborted) return
+                this.trigger.style.removeProperty('transform')
+                this.entrance = this.trigger.animate({ transform: ['scaleY(0)', 'scaleY(1)'] }, {
+                    duration: OPEN_DURATION, easing: MORPH_EASING
+                })
+            })
+        }
         this.observer.observe(this.element)
         this.stage.add(this)
         this.resize()
@@ -76,7 +88,8 @@ export default class AboutShowreel {
         this.scrollStart = Math.max(0, this.reelTop - this.stage.height)
         this.baseHeight = this.scrollStart ? this.stage.height * BELOW_FOLD_BASE_HEIGHT : Math.max(1, this.stage.height - this.reelTop)
         let growth = this.mobile.matches ? MOBILE_GROWTH : DESKTOP_GROWTH
-        this.fullHeight = this.baseHeight + (this.reducedMotion.matches ? 0 : growth * rootSize)
+        this.home = this.element.dataset.haloSection === 'showreel'
+        this.fullHeight = this.home ? this.stage.height : this.baseHeight + (this.reducedMotion.matches ? 0 : growth * rootSize)
         this.element.style.setProperty('--reel-height', `${this.fullHeight}px`)
         this.previousScroll = undefined
         this.update()
@@ -88,7 +101,12 @@ export default class AboutShowreel {
         this.previousScroll = this.scroll.scroll
         let progress = Math.max(0, Math.min(1, (this.scroll.scroll - this.scrollStart) / (this.reelTop + this.fullHeight - this.scrollStart)))
         let ease = this.mobile.matches ? MOBILE_GROW_EASE : DESKTOP_GROW_EASE
+        if (this.home) progress = this.reducedMotion.matches ? 1 : 1 - Math.abs(progress * 2 - 1)
         this.crop = (this.fullHeight - this.baseHeight) * (1 - ease(progress)) / this.fullHeight
+        if (this.home) {
+            let topCrop = this.scroll.scroll > this.reelTop ? this.crop : 0
+            this.trigger.style.setProperty('--reel-top', topCrop * 100 + '%')
+        }
         this.trigger.style.setProperty('--reel-crop', `${this.crop * 100}%`)
         this.trigger.style.setProperty('--reel-radius', `${(1 - this.crop) * 50}%`)
     }
@@ -108,11 +126,11 @@ export default class AboutShowreel {
         let oval = this.trigger.getBoundingClientRect()
         let viewport = this.screen.getBoundingClientRect()
         let left = oval.left - viewport.left
-        let top = oval.top - viewport.top
+        let top = oval.top - viewport.top + (this.home && this.scroll.scroll > this.reelTop ? oval.height * this.crop : 0)
         let height = oval.height * (1 - this.crop)
         return {
             oval: {
-                clip: `inset(${top}px ${viewport.right - oval.right}px ${viewport.bottom - oval.top - height}px ${left}px round ${oval.width / 2}px / ${height / 2}px)`,
+                clip: `inset(${top}px ${viewport.right - oval.right}px ${viewport.height - top - height}px ${left}px round ${oval.width / 2}px / ${height / 2}px)`,
                 video: this.videoFrame(left + oval.width / 2, top + height / 2, oval.width, oval.height)
             },
             full: {
@@ -182,6 +200,7 @@ export default class AboutShowreel {
     }
 
     destroy() {
+        this.entrance?.cancel()
         this.events.abort()
         this.observer.disconnect()
         this.stage.remove(this)

@@ -17,12 +17,12 @@ const VIDEO_MAX_WIDTH = 1280
 const CAPTION_EXIT_DURATION = 170
 const CAPTION_ENTER_DURATION = 240
 const CAPTION_LINE_DELAY = 30
-const TEXTURE_EDGE_INSET = 1
+const TEXTURE_EDGE_INSET = 3
 const INTRO_BOTTOM_REM = 8
 const INTRO_REVEAL_PORTION = .15
 const IMAGE_RETRY_DELAY = 1000
 const IMAGE_MAX_ATTEMPTS = 3
-const PANEL_WIDTH_SCALE = 1.2
+const PANEL_ASPECT = 644 / 516
 
 export default class HaloSlider {
     constructor(halo, settings, stage, getScroll) {
@@ -168,6 +168,19 @@ export default class HaloSlider {
         this.element = content.querySelector('.projects')
         if (!this.element) return
         this.intro = this.element.querySelector('.projects__intro')
+        let svg = 'http://www.w3.org/2000/svg'
+        this.services = document.createElementNS(svg, 'svg')
+        this.servicesPath = document.createElementNS(svg, 'path')
+        this.servicesPath.id = 'slide-edge'
+        this.servicesPath.setAttribute('fill', 'none')
+        let label = document.createElementNS(svg, 'text')
+        this.servicesText = document.createElementNS(svg, 'textPath')
+        this.servicesText.setAttribute('href', '#slide-edge')
+        label.append(this.servicesText)
+        this.services.append(this.servicesPath, label)
+        this.services.setAttribute('class', 'projects__services')
+        this.services.style.display = 'none'
+        this.element.append(this.services)
         this.caption = this.element.querySelector('.projects__caption')
         this.introReveal = new BlurReveal(this.intro, settings.reveal)
         this.introReveal.setup()
@@ -196,6 +209,7 @@ export default class HaloSlider {
         this.introReveal?.destroy()
         this.introReveal = null
         this.introVisible = false
+        this.services?.remove()
         this.cursor?.remove()
         this.cursor = null
         this.cursorFrames = []
@@ -217,7 +231,7 @@ export default class HaloSlider {
     get trackRadius() {
         let panelShare = TAU / PROJECTS.length
         let gap = this.settings.panelGap
-        return this.halo.settings.radius * (PANEL_WIDTH_SCALE * (panelShare - gap) + gap) / panelShare
+        return (PANEL_ASPECT * this.settings.height + gap * this.halo.settings.radius) / panelShare
     }
 
     //A flat strip bent onto the ring in the vertex shader, so its arc and crop can change every frame without new geometry
@@ -282,6 +296,8 @@ export default class HaloSlider {
     pick() {
         const { pointer, camera } = this.stage
         if (!pointer.mouse) return -1
+        let target = document.elementFromPoint((pointer.x + 1) * innerWidth / 2, (pointer.y + 1) * innerHeight / 2)
+        if (!target || target.closest('.header, dialog, .scrollbar, a, button')) return -1
 
         this.raycaster.setFromCamera(this.pointer.set(pointer.x, -pointer.y), camera)
         const { origin, direction } = this.raycaster.ray.applyMatrix4(this.toLocal.copy(this.group.matrixWorld).invert())
@@ -301,6 +317,12 @@ export default class HaloSlider {
     setHovered(index) {
         if (index === this.hovered) return
         this.hovered = index
+        if (this.services) {
+            this.services.style.display = index < 0 ? 'none' : 'block'
+            this.servicesText.textContent = PROJECTS[index]?.services ?? ''
+            this.servicesWidth = this.servicesText.getComputedTextLength()
+            this.serviceGap = parseFloat(getComputedStyle(document.documentElement).fontSize)
+        }
         if (index >= 0) this.focus = index
         document.documentElement.toggleAttribute('data-project-cursor', index >= 0 && !!this.cursor)
         this.updateCaption()
@@ -348,6 +370,23 @@ export default class HaloSlider {
 
     updateCursor(delta) {
         if (this.hovered < 0 || !this.cursor) return
+        let panel = this.panels[this.hovered]
+        let radius = this.trackRadius
+        let project = angle => this.captionPoint.set(radius * Math.cos(angle), radius * Math.sin(angle), -this.settings.height / 2)
+            .applyMatrix4(this.group.matrixWorld).project(this.stage.camera)
+        let path = ''
+        let left, right
+        for (let segment = 0; segment <= this.settings.panelSegments; segment++) {
+            let edge = project(panel.start.value + panel.arc.value * segment / this.settings.panelSegments)
+            right = (edge.x + 1) * innerWidth / 2
+            left ??= right
+            path += (segment ? 'L' : 'M') + right + ' ' + ((1 - edge.y) * innerHeight / 2 - this.serviceGap)
+        }
+        this.servicesPath.setAttribute('d', path)
+        let width = Math.max(1, right - left)
+        let mouse = (this.stage.pointer.x + 1) * innerWidth / 2
+        let travel = Math.max(0, width - this.servicesWidth)
+        this.servicesText.setAttribute('startOffset', travel * .25 * clamp((mouse - left) / width, 0, 1))
         let frames = this.cursorFrames[this.hovered]
         this.cursorElapsed += delta * 1000
         if (frames.length > 1 && this.cursorElapsed >= CURSOR_INTERVAL) {
@@ -400,9 +439,8 @@ export default class HaloSlider {
         const concealed = easeReveal(clamp(inverseLerp(materialOut.start, materialOut.end, scroll), 0, 1))
         const restored = easeReveal(clamp(inverseLerp(materialIn.start, materialIn.end, scroll), 0, 1))
         this.halo.sliderSweep.value = 1 - concealed + restored
-        this.halo.relief.lettering.value = scroll >= materialOut.start ? 1 - restored : 0
-
         let enter = smootherstep(scroll, fadeIn.start, fadeIn.end)
+
         let exit = smootherstep(scroll, fadeOut.start, fadeOut.end)
         let orbit = clamp(inverseLerp(fadeIn.end, fadeOut.start, scroll), 0, 1)
         this.visibility = scroll > fadeIn.start && scroll < fadeOut.end ? 1 : 0
@@ -413,12 +451,16 @@ export default class HaloSlider {
                 this.introVisible = headingVisible
                 this.intro.hidden = !headingVisible
                 this.introLeaving = false
-                if (headingVisible) this.introReveal.playIn()
-                else this.introReveal.setup()
+                this.introReveal.stop()
+                this.introReveal.setup()
+                if (headingVisible && scroll < fadeIn.start - .2) this.introReveal.playIn()
+                else if (headingVisible) this.introLeaving = true
+                this.headingExitTime = 0
             }
-            let headingLeaving = scroll >= fadeIn.start
+            let headingLeaving = scroll >= fadeIn.start - .2
             if (headingVisible && headingLeaving !== this.introLeaving) {
                 this.introLeaving = headingLeaving
+                this.headingExitTime = 0
                 let { rise, blur, duration, stagger, outDuration, outStagger } = settings.reveal
                 this.introReveal.play(
                     { transform: `translateY(${headingLeaving ? rise : 0}%)` },
@@ -428,7 +470,7 @@ export default class HaloSlider {
 
             }
             let moveStart = introStart + (fadeIn.start - introStart) * INTRO_REVEAL_PORTION
-            let progress = clamp(inverseLerp(moveStart, fadeIn.start, scroll), 0, 1)
+            let progress = clamp(inverseLerp(moveStart, fadeIn.start - .65, scroll), 0, 1)
             if (headingVisible && (this.introViewportHeight !== this.stage.height || this.introViewportWidth !== window.innerWidth)) {
                 this.introViewportHeight = this.stage.height
                 this.introViewportWidth = window.innerWidth
@@ -437,6 +479,10 @@ export default class HaloSlider {
             }
             this.intro.style.setProperty('--projects-title-lift', `${-progress * (this.introTravel ?? 0)}px`)
         }
+        if (this.introLeaving) this.headingExitTime += delta
+        let leaveDuration = settings.reveal.outDuration + settings.reveal.outStagger * ((this.introReveal?.lines.length ?? 1) - 1)
+        let lettering = smootherstep(this.headingExitTime ?? 0, leaveDuration, leaveDuration + .25)
+        this.halo.relief.lettering.value = enter * lettering * (1 - restored)
         this.updateVideos(this.group.visible)
         if (!this.group.visible) {
             this.setHovered(-1)
@@ -451,6 +497,10 @@ export default class HaloSlider {
             panel.mesh.visible = angle < Math.PI / 2 && angle > -Math.PI * 1.5
             panel.hoverMix.value = damp(panel.hoverMix.value, index === this.hovered ? 1 : 0, this.settings.expandSmoothing, delta)
         })
+        this.stage.camera.updateMatrixWorld()
+        let apex = this.captionPoint.set(0, -this.trackRadius, this.group.position.z - this.settings.height / 2)
+            .applyMatrix4(this.halo.mesh.matrixWorld).project(this.stage.camera)
+        this.caption.style.top = Math.max(0, (1 - apex.y) * innerHeight / 4) + 'px'
         this.setHovered(this.pick())
         this.updateCursor(delta)
     }
