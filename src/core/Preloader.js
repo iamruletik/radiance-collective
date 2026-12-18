@@ -1,10 +1,11 @@
 import { animate } from 'motion'
 import { REVEAL_EASE } from './revealEase.js'
 
+const MAX_WAIT_SECONDS = 8
 const TAU = Math.PI * 2
 const delay = seconds => new Promise(resolve => setTimeout(resolve, seconds * 1000))
 
-//Holds the halo as a spinning black silhouette until everything passed to wait() has loaded, then sweeps it to gold
+//Holds the halo as a spinning black silhouette until startup tasks settle or time out, then sweeps it to gold
 //<html> carries .is-loading until the sweep ends, for DOM intro styles
 export default class Preloader {
     constructor(halo, settings) {
@@ -18,7 +19,8 @@ export default class Preloader {
 
     //The hook: anything the site needs before it shows. Failures are logged, never block the reveal
     wait(task) {
-        this.tasks.push(Promise.resolve(task).catch(error => console.error('Preloader task failed', error)))
+        let guarded = Promise.resolve(task).catch(error => console.error('Preloader task failed', error))
+        this.tasks?.push(guarded)
         return task
     }
 
@@ -41,7 +43,17 @@ export default class Preloader {
         mesh.scale.setScalar(startScale)
         this.spinning = true
 
-        await Promise.all([...this.tasks, delay(minSilhouette)])
+        let ready = Promise.all(this.tasks)
+        this.tasks = null
+        let timeout
+        let deadline = new Promise(resolve => {
+            timeout = setTimeout(() => {
+                console.warn('Preloader timed out. Remaining resources will load in the background.')
+                resolve()
+            }, MAX_WAIT_SECONDS * 1000)
+        })
+        await Promise.all([Promise.race([ready, deadline]), delay(minSilhouette)])
+        clearTimeout(timeout)
 
         this.spinning = false
         this.startRevealing()

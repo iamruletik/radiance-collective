@@ -3,3 +3,5 @@ dist
 
 # Large media lives on Google Cloud, not in git
 assets/video/
+
+/backup/radiance-*.zip

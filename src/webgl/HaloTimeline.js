@@ -1,3 +1,4 @@
+import { homeKeyframes, AWARDS_GAP, AWARDS_HEIGHT } from '../core/homeScroll.js'
 import { MathUtils } from 'three/webgpu'
 import { lensToFov } from '../core/Stage.js'
 
@@ -26,6 +27,7 @@ export default class HaloTimeline {
     constructor(halo, settings, stage, getScroll) {
         this.halo = halo
         this.settings = settings
+        this.timelines = { ...settings.timelines, home: homeKeyframes }
         this.stage = stage
         this.getScroll = getScroll
         this.timeline = 'home'
@@ -35,7 +37,12 @@ export default class HaloTimeline {
         this.anchored = {}
     }
 
-    setup() { this.measure() }
+    setup() {
+        let style = document.documentElement.style
+        style.setProperty('--awards-gap', AWARDS_GAP * 100 + 'vh')
+        style.setProperty('--awards-height', AWARDS_HEIGHT * 100 + 'vh')
+        this.measure()
+    }
 
     play(timeline, teleport = false) {
         this.headerTransition = (teleport || this.timeline !== 'header') && timeline === 'header' && this.pose
@@ -56,7 +63,7 @@ export default class HaloTimeline {
 
     //First and last scroll, in viewports into a section, of the keyframes holding a pose
     range(section, pose) {
-        const scrolls = Object.values(this.settings.timelines).flat()
+        const scrolls = Object.values(this.timelines).flat()
             .filter(keyframe => keyframe.section == section && keyframe.pose == pose)
             .map(keyframe => keyframe.scroll)
         return [Math.min(...scrolls), Math.max(...scrolls)]
@@ -75,7 +82,7 @@ export default class HaloTimeline {
         } : null
         this.sections = Object.fromEntries([...document.querySelectorAll('[data-halo-section]')]
             .map(section => [section.dataset.haloSection, (section.getBoundingClientRect().top + scrollY) / height]))
-        this.keyframes = Object.fromEntries(Object.entries(this.settings.timelines).map(([name, keyframes]) => {
+        this.keyframes = Object.fromEntries(Object.entries(this.timelines).map(([name, keyframes]) => {
             let skippedTurns = 0
             return [name, keyframes.map(keyframe => {
                 skippedTurns += keyframe.skipTurns ?? 0
@@ -211,5 +218,10 @@ export default class HaloTimeline {
         camera.updateProjectionMatrix()
     }
 
-    destroy() { document.documentElement.style.removeProperty('--halo-timeline-length') }
+    destroy() {
+        let style = document.documentElement.style
+        style.removeProperty('--halo-timeline-length')
+        style.removeProperty('--awards-gap')
+        style.removeProperty('--awards-height')
+    }
 }

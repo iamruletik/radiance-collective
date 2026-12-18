@@ -7,6 +7,7 @@ const PANEL_EASING = `cubic-bezier(${REVEAL_EASE.join(',')})`
 export default class HeroMedia {
     constructor(trigger, { scroll }) {
         this.trigger = trigger
+        this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
         this.video = trigger.querySelector('video')
         this.scroll = scroll
         this.events = new AbortController()
@@ -19,6 +20,8 @@ export default class HeroMedia {
 
     setup() {
         let { signal } = this.events
+        this.reducedMotion.addEventListener('change', this.syncPreview, { signal })
+        this.syncPreview()
         this.trigger.closest('.hero__explore').addEventListener('click', this.open, { signal })
         this.backdrop.addEventListener('click', this.close, { signal })
         this.panel.addEventListener('click', this.close, { signal })
@@ -29,6 +32,12 @@ export default class HeroMedia {
             event.preventDefault()
             this.close()
         }, { signal })
+    }
+
+    syncPreview = () => {
+        if (this.dialog.open) return
+        if (this.reducedMotion.matches) this.video.pause()
+        else this.video.play().catch(() => {})
     }
 
     moveCursor = event => {
@@ -71,14 +80,14 @@ export default class HeroMedia {
             this.video.play().catch(() => {})
         })
         this.trigger.classList.add('is-expanded')
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+        if (this.reducedMotion.matches) return
         let expanded = { transform: 'none', borderRadius: getComputedStyle(this.panel).borderRadius }
         this.animate([this.tileFrame(), expanded], [0, 1], EXPAND_DURATION)
     }
 
     close = () => {
         if (!this.dialog.open || this.closing) return
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (this.reducedMotion.matches) {
             this.finish()
             return
         }
@@ -105,7 +114,7 @@ export default class HeroMedia {
         this.video.muted = true
         this.trigger.append(this.video)
         this.dialog.close()
-        this.video.play().catch(() => {})
+        this.syncPreview()
         if (restoreScroll) {
             this.scroll.start()
             this.trigger.focus({ preventScroll: true })

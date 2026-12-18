@@ -38,7 +38,7 @@ export default class Stage {
         addEventListener('pointermove', this.pointermove)
         document.documentElement.addEventListener('pointerleave', this.clearHover)
         addEventListener('blur', this.clearHover)
-        this.renderer.setAnimationLoop(this.update)
+        await this.renderer.setAnimationLoop(this.update)
     }
 
     add(...modules) { modules.forEach(module => this.modules.add(module)) }
@@ -94,13 +94,14 @@ export default class Stage {
         this.shown = true
     }
 
-    destroy() {
-        this.renderer.setAnimationLoop(null)
+    async destroy() {
+        if (this.renderer?.initialized) await this.renderer.setAnimationLoop(null)
         removeEventListener('resize', this.resize)
         removeEventListener('pointermove', this.pointermove)
         document.documentElement.removeEventListener('pointerleave', this.clearHover)
         removeEventListener('blur', this.clearHover)
         this.timer.dispose()
-        this.renderer.dispose()
+        //Three's dispose() restarts initialization through setAnimationLoop on an uninitialized renderer.
+        if (this.renderer?.initialized) await this.renderer.dispose()
     }
 }

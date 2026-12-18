@@ -226,5 +226,10 @@ export default class HomeScrollLoop {
     destroy() {
         this.events?.abort()
         if (this.active) this.clear()
+        this.events = null
+        this.mask = null
+        this.heroFrame = null
+        this.footer = null
+        this.intro = null
     }
 }

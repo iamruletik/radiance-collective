@@ -24,26 +24,39 @@ export default class Scrollbar {
         this.track.addEventListener('pointercancel', this.endDrag)
         this.track.addEventListener('keydown', this.keydown)
         addEventListener('resize', this.resize)
+        this.observer = new ResizeObserver(this.resize)
+        this.observer.observe(this.track)
         this.resize()
     }
 
     resize = () => {
+        this.limit = null
         this.minimumHeight = parseFloat(getComputedStyle(document.documentElement).fontSize) * MIN_THUMB_REM
     }
 
     update() {
-        let height = this.track.clientHeight
         let limit = this.scroll.limit
-        let viewport = document.documentElement.clientHeight
-        let thumbHeight = limit > 0 ? Math.min(height, Math.max(this.minimumHeight, height * viewport / (viewport + limit))) : height
-        let travel = height - thumbHeight
-        let position = limit > 0 ? Math.max(0, Math.min(1, this.scroll.actualScroll / limit)) : 0
-        this.travel = travel
-        this.thumbHeight = thumbHeight
-        this.track.hidden = limit <= 0
-        this.thumb.style.height = `${thumbHeight}px`
-        this.thumb.style.transform = `translateY(${position * travel}px)`
-        this.track.setAttribute('aria-valuemax', String(Math.round(limit)))
+        if (limit !== this.limit) {
+            this.limit = limit
+            this.position = null
+            this.track.hidden = limit <= 0
+            this.track.setAttribute('aria-valuemax', String(Math.round(limit)))
+            if (this.track.hidden) {
+                this.track.setAttribute('aria-valuenow', '0')
+                this.travel = 0
+                return
+            }
+            let height = this.track.clientHeight
+            let viewport = document.documentElement.clientHeight
+            this.thumbHeight = Math.min(height, Math.max(this.minimumHeight, height * viewport / (viewport + limit)))
+            this.travel = height - this.thumbHeight
+            this.thumb.style.height = this.thumbHeight + 'px'
+        }
+        if (limit <= 0) return
+        let position = Math.max(0, Math.min(1, this.scroll.actualScroll / limit))
+        if (position === this.position) return
+        this.position = position
+        this.thumb.style.transform = 'translateY(' + position * this.travel + 'px)'
         this.track.setAttribute('aria-valuenow', String(Math.round(position * limit)))
     }
 
@@ -94,6 +107,7 @@ export default class Scrollbar {
         this.track.removeEventListener('pointercancel', this.endDrag)
         this.track.removeEventListener('keydown', this.keydown)
         removeEventListener('resize', this.resize)
+        this.observer.disconnect()
         this.track.remove()
     }
 }

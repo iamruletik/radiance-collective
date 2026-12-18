@@ -170,10 +170,14 @@ export default class PowderLook {
         if (this.blockClick || event.defaultPrevented) return
         let hit = this.hitHalo(event)
         if (!hit) return
-        this.onHaloClick?.()
         let local = this.halo.mesh.worldToLocal(hit.point)
+        this.cycleMaterial(Math.atan2(local.y, local.x))
+    }
+
+    cycleMaterial(angle = 0) {
+        this.onHaloClick?.()
         let index = MATERIAL_ORDER.indexOf(this.currentMaterial)
-        this.selectMaterial(MATERIAL_ORDER[(index + 1) % MATERIAL_ORDER.length], Math.atan2(local.y, local.x))
+        this.selectMaterial(MATERIAL_ORDER[(index + 1) % MATERIAL_ORDER.length], angle)
     }
 
     selectMaterial(material, angle = 0) {
@@ -343,14 +347,14 @@ export default class PowderLook {
                     camera.layers.mask = previousLayers
                     mesh.material = previousMaterial
                 }
-                await compilation
                 if (shaders.grain) {
                     // QuadMesh installs its fullscreen vertex shader only inside render().
                     let fullscreenVertex
                     shaders.grain.render({ render: quad => { fullscreenVertex = quad.material.vertexNode } })
                     shaders.grain.material.vertexNode = fullscreenVertex
-                    await renderer.compileAsync(shaders.grain, shaders.grain.camera)
-                }
+                    let grainCompilation = renderer.compileAsync(shaders.grain, shaders.grain.camera)
+                    await Promise.all([compilation, grainCompilation])
+                } else await compilation
                 destinations.push(MATERIAL_ORDER[(index + depth + 1) % MATERIAL_ORDER.length])
             }
         }

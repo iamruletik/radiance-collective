@@ -81,55 +81,6 @@
       }
     },
     "timelines": {
-      "home": [
-        {
-          "scroll": 0,
-          "pose": "rest",
-          "spinTurns": 0
-        },
-        { "section": "showreel", "scroll": -0.18, "pose": "rest", "spinTurns": 1 },
-        { "section": "showreel", "scroll": 0.7, "pose": "rest", "spinTurns": 1 },
-        {
-          "section": "clients",
-          "scroll": 0,
-          "pose": "clients",
-          "spinTurns": 2
-        },
-        {
-          "section": "clients",
-          "scroll": 4.26665,
-          "pose": "clients",
-          "spinTurns": 5,
-          "skipTurns": 1,
-          "easing": "linear"
-        },
-        {
-          "section": "clients",
-          "scroll": 4.56665,
-          "pose": "clientsSmall",
-          "spinTurns": 5
-        },
-        {
-          "section": "clients",
-          "scroll": 6.06665,
-          "pose": "near",
-          "spinTurns": 6
-        },
-        {
-          "section": "clients",
-          "scroll": 11.16665,
-          "pose": "near",
-          "spinTurns": 6
-        },
-        {
-          "section": "clients",
-          "scroll": 11.96665,
-          "pose": "awards",
-          "spinTurns": 6
-        },
-        { "section": "awards", "scroll": 3.98, "pose": "awards", "spinTurns": 6 },
-        { "section": "awards", "scroll": 4.98, "pose": "awards", "spinTurns": 7 }
-      ],
       "aboutPreloader": [
         { "scroll": 0, "pose": "aboutPreloader", "spinTurns": 4, "skipTurns": 0.5 }
       ],
@@ -161,23 +112,6 @@
     "expandSmoothing": 8,
     "flipX": false,
     "flipY": true,
-    "section": "clients",
-    "introStart": 4.26665,
-    "fadeIn": {
-      "start": 6.06665,
-      "end": 6.86665
-    },
-    "fadeOut": {
-      "start": 10.86665,
-      "end": 11.16665
-    },
-    "materialOut": {
-      "start": 4.56665,
-      "end": 6.06665
-    },
-    "materialIn": {
-      "start": 11.16665,
-      "end": 11.96665
-    }
+    "section": "clients"
   }
 }

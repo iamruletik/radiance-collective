@@ -4,7 +4,7 @@ import { easeReveal } from '../core/revealEase.js'
 import AboutTorus from '../webgl/AboutTorus.js'
 import BlurReveal from './BlurReveal.js'
 
-const PERSPECTIVES = {
+export const PERSPECTIVES = {
     client: { angle: 5 / 6, description: 'The client\u2019s world, their goals, challenges, and what makes their work distinct.' },
     market: { angle: 1 / 2, description: 'Industry trends, cultural shifts, audience expectations, and emerging opportunities.' },
     radiance: { angle: 1 / 6, description: 'Our taste, experience, and point of view.' }
@@ -152,7 +152,7 @@ export default class AboutIdeas {
         this.torus?.highlight(name)
     }
 
-    positionRegions(bounds) {
+    positionRegions(bounds, popupWidth, popupHeight) {
         let regions = this.labels.map(label => ({
             label, section: this.torus.projectSection(PERSPECTIVES[label.name].angle, bounds)
         })).sort((first, second) => second.section.depth - first.section.depth)
@@ -168,11 +168,10 @@ export default class AboutIdeas {
             if (this.selected !== label.name) return
             let anchor = section.markers.filter(point => point.visible).sort((a, b) => a.depth - b.depth)[0]
             if (!anchor) return
-            let width = this.description.offsetWidth, height = this.description.offsetHeight
-            let left = anchor.x >= bounds.width / 2 ? anchor.x + 6 : anchor.x - width - 6
-            let top = anchor.y >= bounds.height / 2 ? anchor.y + 6 : anchor.y - height - 6
-            this.description.style.left = MathUtils.clamp(left, 4, bounds.width - width - 4) + 'px'
-            this.description.style.top = MathUtils.clamp(top, 4, bounds.height - height - 4) + 'px'
+            let left = anchor.x >= bounds.width / 2 ? anchor.x + 6 : anchor.x - popupWidth - 6
+            let top = anchor.y >= bounds.height / 2 ? anchor.y + 6 : anchor.y - popupHeight - 6
+            this.description.style.left = MathUtils.clamp(left, 4, bounds.width - popupWidth - 4) + 'px'
+            this.description.style.top = MathUtils.clamp(top, 4, bounds.height - popupHeight - 4) + 'px'
         })
     }
 
@@ -217,9 +216,13 @@ export default class AboutIdeas {
         let progress = this.reducedMotion.matches ? 1 : MathUtils.clamp((window.scrollY - this.flightStart) / this.flightDistance, 0, 1)
         let settled = progress >= 1 - .5 / this.flightDistance
         let flying = progress > 0 && !settled
+        let popupWidth = this.selected ? this.description.offsetWidth : 0
+        let popupHeight = this.selected ? this.description.offsetHeight : 0
         let placements = this.labels.map(label => ({
             ...label,
             horizontalInset: label.button.offsetWidth / 2,
+            buttonHeight: flying ? label.button.offsetHeight : 0,
+            fontSize: flying ? getComputedStyle(label.word).fontSize : null,
             source: flying ? label.word.getBoundingClientRect() : null
         }))
 
@@ -229,18 +232,18 @@ export default class AboutIdeas {
         this.element.style.setProperty('--about-copy-opacity', this.reducedMotion.matches ? 1 : 1 - easeReveal(MathUtils.clamp(progress / COPY_FADE_PORTION, 0, 1)))
         this.element.style.setProperty('--about-word-opacity', this.reducedMotion.matches || (!flying && !settled) ? 1 : 0)
         this.flight.hidden = !flying
-        this.positionRegions(bounds)
+        this.positionRegions(bounds, popupWidth, popupHeight)
 
         let flightProgress = FLIGHT_EASE(progress)
-        for (let { name, button, overlay, horizontalInset, source, word } of placements) {
+        for (let { name, button, overlay, horizontalInset, source, buttonHeight, fontSize } of placements) {
             let point = this.torus.projectLabel(PERSPECTIVES[name].angle, bounds, horizontalInset * 2)
             point.x = MathUtils.clamp(point.x, horizontalInset, bounds.width - horizontalInset)
             button.style.transform = `translate(${point.x}px, ${point.y}px) translate(-50%, -50%)`
             if (!source) continue
             let x = MathUtils.lerp(source.left + source.width / 2 - bounds.left, point.x, flightProgress)
             let y = MathUtils.lerp(source.top + source.height / 2 - bounds.top, point.y, flightProgress)
-            let scale = MathUtils.lerp(1, button.offsetHeight / Math.max(1, source.height), flightProgress)
-            overlay.style.fontSize = getComputedStyle(word).fontSize
+            let scale = MathUtils.lerp(1, buttonHeight / Math.max(1, source.height), flightProgress)
+            overlay.style.fontSize = fontSize
             overlay.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`
         }
     }

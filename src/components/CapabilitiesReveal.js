@@ -1,7 +1,7 @@
 import { animate } from 'motion'
 import BlobReveal from './BlobReveal.js'
 import BlurReveal from './BlurReveal.js'
-import Intro from './Intro.js'
+import splitLines from '../core/splitLines.js'
 
 const HEADLINE_VISIBILITY = .35
 const FIRST_NUMBER_SCROLL = .12
@@ -51,7 +51,7 @@ export default class CapabilitiesReveal {
         copy.forEach(element => {
             if (element.classList.contains('capabilities__item-text')) {
                 element.textContent = element.textContent.replace(/\s+/g, ' ').trim()
-                Intro.prototype.splitLines(element)
+                splitLines(element)
             } else this.wrapLine(element)
             this.register(element, new BlurReveal(element, this.settings.reveal))
         })

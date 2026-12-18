@@ -1,4 +1,6 @@
-import { Group, Mesh, PlaneGeometry, MeshBasicNodeMaterial, TextureLoader, Texture, CanvasTexture, SRGBColorSpace, DoubleSide, Vector2, Vector3, Matrix4, Raycaster, MathUtils } from 'three/webgpu'
+import HaloSliderMedia from './HaloSliderMedia.js'
+import { sliderScroll } from '../core/homeScroll.js'
+import { Group, Mesh, PlaneGeometry, MeshBasicNodeMaterial, DoubleSide, Vector2, Vector3, Matrix4, Raycaster, MathUtils } from 'three/webgpu'
 import { uniform, uv, vec3, cos, sin, mix, positionLocal, texture } from 'three/tsl'
 import { easeReveal } from '../core/revealEase.js'
 import { PROJECTS, PROJECT_ASSET_PATH } from './projects.js'
@@ -13,15 +15,12 @@ const EXIT_ROTATION = 2.63
 const OPENING_ANGLE = -Math.PI / 2 - TAU / PROJECTS.length * 1.5 + .24
 const CURSOR_INTERVAL = 300
 const CURSOR_SCALE = .6
-const VIDEO_MAX_WIDTH = 1280
 const CAPTION_EXIT_DURATION = 170
 const CAPTION_ENTER_DURATION = 240
 const CAPTION_LINE_DELAY = 30
 const TEXTURE_EDGE_INSET = 3
 const INTRO_BOTTOM_REM = 8
 const INTRO_REVEAL_PORTION = .15
-const IMAGE_RETRY_DELAY = 1000
-const IMAGE_MAX_ATTEMPTS = 3
 const PANEL_ASPECT = 644 / 516
 
 export default class HaloSlider {
@@ -30,14 +29,12 @@ export default class HaloSlider {
         this.settings = settings
         this.stage = stage
         this.getScroll = getScroll
-        this.loader = new TextureLoader()
+        this.media = new HaloSliderMedia(stage.renderer)
         this.group = new Group()
         this.raycaster = new Raycaster()
         this.toLocal = new Matrix4()
         this.pointer = new Vector2()
         this.captionPoint = new Vector3()
-        this.textures = []
-        this.videos = []
         this.cursorFrames = []
         this.cursorIndex = -1
         this.cursorFrame = 0
@@ -52,114 +49,15 @@ export default class HaloSlider {
     }
 
     setup() {
-        this.maps = PROJECTS.map(project => {
-            let cover = this.createMedia(project.cover)
-            let hover = project.hover ? this.createMedia(project.hover) : cover
-            return { cover, hover }
-        })
+        this.media.setup()
         this.halo.mesh.add(this.group)
         this.refresh()
         this.hide()
     }
 
-    createMedia(file) {
-        let url = PROJECT_ASSET_PATH + file
-        if (!file.endsWith('.mp4')) {
-            let map = new Texture()
-            map.colorSpace = SRGBColorSpace
-            this.textures.push(map)
-            this.images ??= []
-            this.images.push({ url, map })
-            return map
-        }
-
-        let video = document.createElement('video')
-        video.muted = true
-        video.loop = true
-        video.playsInline = true
-        video.preload = 'auto'
-        video.crossOrigin = 'anonymous'
-        let canvas = document.createElement('canvas')
-        canvas.width = canvas.height = 1
-        let context = canvas.getContext('2d', { alpha: false })
-        let map = new CanvasTexture(canvas)
-        map.colorSpace = SRGBColorSpace
-        map.generateMipmaps = false
-        map.minFilter = map.magFilter
-        let media = { url, video, canvas, context, map, lastTime: -1 }
-        video.addEventListener('loadeddata', () => {
-            if (!this.destroyed) this.updateVideoFrame(media)
-        })
-        video.addEventListener('error', () => console.warn('Project video failed to load', url))
-        this.videos.push(media)
-        this.textures.push(map)
-        return map
-    }
-
     load() {
-        if (this.loading) return this.loading
-        if (this.destroyed) return Promise.reject(new Error('Project slider was destroyed'))
-        this.loading = Promise.all([
-            ...this.images.map(media => this.loadImage(media)),
-            ...this.videos.map(media => this.loadVideo(media))
-        ]).then(() => {
-            this.panels.forEach(panel => this.fit(panel))
-        })
-        return this.loading
-    }
-
-    loadImage(media, attempt = 1) {
-        return new Promise((resolve, reject) => {
-            this.loader.load(media.url, loaded => {
-                if (this.destroyed) {
-                    loaded.dispose()
-                    reject(new Error('Project slider was destroyed'))
-                    return
-                }
-                media.map.image = loaded.image
-                media.map.needsUpdate = true
-                media.map.userData.ready = true
-                loaded.dispose()
-                this.stage.renderer.initTexture(media.map)
-                resolve()
-            }, undefined, error => {
-                if (this.destroyed || attempt >= IMAGE_MAX_ATTEMPTS) {
-                    reject(new Error(`Project image failed to load: ${media.url}`, { cause: error }))
-                    return
-                }
-                setTimeout(() => {
-                    this.loadImage(media, attempt + 1).then(resolve, reject)
-                }, IMAGE_RETRY_DELAY)
-            })
-        })
-    }
-
-    loadVideo(media) {
-        return new Promise((resolve, reject) => {
-            let { video, url } = media
-            let cleanup = () => {
-                video.removeEventListener('loadeddata', onLoaded)
-                video.removeEventListener('error', onError)
-            }
-            let onLoaded = () => {
-                cleanup()
-                try {
-                    this.updateVideoFrame(media)
-                    if (!media.map.userData.ready) throw new Error('The first video frame is unavailable')
-                    this.stage.renderer.initTexture(media.map)
-                    resolve()
-                } catch (error) {
-                    reject(error)
-                }
-            }
-            let onError = () => {
-                cleanup()
-                reject(new Error(`Project video failed to load: ${url}`))
-            }
-            video.addEventListener('loadeddata', onLoaded)
-            video.addEventListener('error', onError)
-            video.src = url
-            video.load()
+        return this.media.load().then(() => {
+            if (!this.destroyed) this.panels.forEach(panel => this.fit(panel))
         })
     }
 
@@ -210,6 +108,7 @@ export default class HaloSlider {
         this.introReveal = null
         this.introVisible = false
         this.services?.remove()
+        this.services = this.servicesPath = this.servicesText = null
         this.cursor?.remove()
         this.cursor = null
         this.cursorFrames = []
@@ -221,7 +120,7 @@ export default class HaloSlider {
     refresh() {
         const { height, panelGap } = this.settings
         this.clear()
-        this.panels = this.maps.map(({ cover, hover }, index) => this.createPanel(cover, hover, PROJECTS[index]))
+        this.panels = this.media.maps.map(({ cover, hover }, index) => this.createPanel(cover, hover, PROJECTS[index]))
         let gap = this.halo.settings.radius * panelGap
         this.group.position.z = -(this.halo.settings.tube + gap + height / 2)
         this.layout(0)
@@ -399,34 +298,6 @@ export default class HaloSlider {
         this.cursor.style.transform = `translate(${(pointer.x + 1) * innerWidth / 2}px, ${(pointer.y + 1) * innerHeight / 2}px)`
     }
 
-    updateVideos(playing) {
-        if (this.videosPlaying !== playing) {
-            this.videosPlaying = playing
-            for (let { video } of this.videos) {
-                if (playing) video.play().catch(() => {})
-                else video.pause()
-            }
-        }
-        if (!playing) return
-        for (let media of this.videos) this.updateVideoFrame(media)
-    }
-
-    updateVideoFrame(media) {
-        let { video, canvas, context, map } = media
-        if (!context || video.readyState < 2 || !video.videoWidth || media.lastTime === video.currentTime) return
-        let width = Math.min(VIDEO_MAX_WIDTH, video.videoWidth)
-        let height = Math.max(1, Math.round(width * video.videoHeight / video.videoWidth))
-        if (canvas.width !== width || canvas.height !== height) {
-            map.dispose()
-            canvas.width = width
-            canvas.height = height
-        }
-        context.drawImage(video, 0, 0, width, height)
-        map.needsUpdate = true
-        map.userData.ready = true
-        media.lastTime = video.currentTime
-    }
-
     clear() {
         this.group.children.forEach(panel => { panel.geometry.dispose(); panel.material.dispose() })
         this.group.clear()
@@ -434,7 +305,7 @@ export default class HaloSlider {
 
     //Animation
     update(delta) {
-        const { fadeIn, fadeOut, materialOut, materialIn, introStart } = this.settings
+        const { fadeIn, fadeOut, materialOut, materialIn, introStart, titleLiftEnd, titleExit } = sliderScroll
         const scroll = this.getScroll()
         const concealed = easeReveal(clamp(inverseLerp(materialOut.start, materialOut.end, scroll), 0, 1))
         const restored = easeReveal(clamp(inverseLerp(materialIn.start, materialIn.end, scroll), 0, 1))
@@ -453,11 +324,11 @@ export default class HaloSlider {
                 this.introLeaving = false
                 this.introReveal.stop()
                 this.introReveal.setup()
-                if (headingVisible && scroll < fadeIn.start - .2) this.introReveal.playIn()
+                if (headingVisible && scroll < titleExit) this.introReveal.playIn()
                 else if (headingVisible) this.introLeaving = true
                 this.headingExitTime = 0
             }
-            let headingLeaving = scroll >= fadeIn.start - .2
+            let headingLeaving = scroll >= titleExit
             if (headingVisible && headingLeaving !== this.introLeaving) {
                 this.introLeaving = headingLeaving
                 this.headingExitTime = 0
@@ -470,7 +341,7 @@ export default class HaloSlider {
 
             }
             let moveStart = introStart + (fadeIn.start - introStart) * INTRO_REVEAL_PORTION
-            let progress = clamp(inverseLerp(moveStart, fadeIn.start - .65, scroll), 0, 1)
+            let progress = clamp(inverseLerp(moveStart, titleLiftEnd, scroll), 0, 1)
             if (headingVisible && (this.introViewportHeight !== this.stage.height || this.introViewportWidth !== window.innerWidth)) {
                 this.introViewportHeight = this.stage.height
                 this.introViewportWidth = window.innerWidth
@@ -483,8 +354,8 @@ export default class HaloSlider {
         let leaveDuration = settings.reveal.outDuration + settings.reveal.outStagger * ((this.introReveal?.lines.length ?? 1) - 1)
         let lettering = smootherstep(this.headingExitTime ?? 0, leaveDuration, leaveDuration + .25)
         this.halo.relief.lettering.value = enter * lettering * (1 - restored)
-        this.updateVideos(this.group.visible)
         if (!this.group.visible) {
+            this.media.update()
             this.setHovered(-1)
             return
         }
@@ -497,6 +368,7 @@ export default class HaloSlider {
             panel.mesh.visible = angle < Math.PI / 2 && angle > -Math.PI * 1.5
             panel.hoverMix.value = damp(panel.hoverMix.value, index === this.hovered ? 1 : 0, this.settings.expandSmoothing, delta)
         })
+        this.media.update(this.panels)
         this.stage.camera.updateMatrixWorld()
         let apex = this.captionPoint.set(0, -this.trackRadius, this.group.position.z - this.settings.height / 2)
             .applyMatrix4(this.halo.mesh.matrixWorld).project(this.stage.camera)
@@ -511,7 +383,7 @@ export default class HaloSlider {
         this.halo.sliderSweep.value = 1
         this.halo.relief.lettering.value = 0
         this.setHovered(-1)
-        this.updateVideos(false)
+        this.media.update()
         if (this.intro) this.intro.hidden = true
     }
 
@@ -520,8 +392,7 @@ export default class HaloSlider {
         this.hide()
         this.unmount()
         this.clear()
-        this.videos.forEach(({ video }) => { video.pause(); video.removeAttribute('src'); video.load() })
-        this.textures.forEach(map => map.dispose())
+        this.media.destroy()
         this.group.removeFromParent()
     }
 }

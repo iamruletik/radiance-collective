@@ -18,6 +18,11 @@ export default class HaloTeleport {
         this.hint.className = 'halo-hint'
         this.hint.innerHTML = '<span>(</span><span>)<small>Hold to teleport</small></span>'
         this.hint.hidden = true
+        this.hint.setAttribute('aria-hidden', 'true')
+        this.materialButton = document.createElement('button')
+        this.materialButton.type = 'button'
+        this.materialButton.className = 'keyboard-action halo-material'
+        this.materialButton.textContent = 'Change Halo material'
         this.link = document.createElement('a')
         this.link.href = '/visual-experiments/'
         this.link.dataset.transition = 'menu'
@@ -28,6 +33,8 @@ export default class HaloTeleport {
     setup() {
         document.body.append(this.cursor, this.hint)
         let { signal } = this.events
+        document.querySelector('.header').append(this.materialButton)
+        this.materialButton.addEventListener('click', () => this.powder.cycleMaterial(), { signal })
         addEventListener('pointermove', this.move, { signal, passive: true })
         addEventListener('pointerdown', this.start, { signal })
         for (let type of ['pointerup', 'pointercancel', 'scroll']) addEventListener(type, this.cancel, { signal })
@@ -153,6 +160,7 @@ export default class HaloTeleport {
         this.leave()
         this.events.abort()
         this.stage.remove(this)
+        this.materialButton.remove()
         this.cursor.remove()
         this.hint.remove()
     }

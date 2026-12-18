@@ -40,11 +40,19 @@ export default class VisualExperiments {
                 image.src = choices.splice(Math.floor(Math.random() * choices.length), 1)[0]
                 button.append(image)
                 this.element.append(button)
-                this.tiles.push({
+                let tile = {
                     button,
                     x: column + .5 + (Math.random() - .5) * JITTER,
                     y: row + .5 + (Math.random() - .5) * JITTER
-                })
+                }
+                this.tiles.push(tile)
+                button.addEventListener('focus', () => {
+                    if (!button.matches(':focus-visible')) return
+                    button.style.zIndex = ++this.layer
+                    this.offset.x = this.offset.currentX = this.element.clientWidth / (2 * this.width) - tile.x
+                    this.offset.y = this.offset.currentY = this.element.clientHeight / (2 * this.height) - tile.y
+                    this.draw()
+                }, { signal })
                 button.addEventListener('click', event => {
                     if (event.detail && this.dragged) return
                     this.viewer.querySelector('img').src = image.src
@@ -55,6 +63,7 @@ export default class VisualExperiments {
                 }, { signal })
             }
         }
+        this.viewer.querySelector('button').setAttribute('aria-label', 'Close image')
         this.viewer.addEventListener('click', () => this.viewer.close(), { signal })
         this.element.addEventListener('pointerdown', this.start, { signal })
         this.element.addEventListener('pointermove', this.move, { signal })

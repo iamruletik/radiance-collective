@@ -111,7 +111,7 @@ main {
 
 
 /* The clients stage releases before the rounded slider finishes. */
-.awards { margin-top: 670vh; height: 498vh; }
+.awards { margin-top: var(--awards-gap); height: var(--awards-height); }
 .awards__stage {
     --awards-halo-height: 12rem;
     position: sticky;
@@ -289,4 +289,37 @@ html[data-cursor] .experiments dialog, html[data-cursor] .experiments dialog * {
     .experiments__canvas img { transition: transform .5s cubic-bezier(.22,1,.36,1); }
     .experiments__canvas button:hover img { transform: scale(1.08); }
     .experiments__canvas button:active img { transform: scale(.97); }
+}
+
+/* Keyboard access */
+.keyboard-action {
+    position: fixed;
+    z-index: 1001;
+    top: 1rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #fff;
+    color: #000;
+    padding: 1rem 1.5rem;
+    font: 500 max(16px, 1.8rem)/1.2 'RT Obligat Radiance', sans-serif;
+}
+.keyboard-action:not(:focus) { clip-path: inset(50%); pointer-events: none; }
+[data-experiments] :is(.experiments-link, .halo-material) { display: none; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.experiments__canvas { overflow: clip; }
+.experiments__canvas button:focus-visible { outline-color: white; }
+.project-dialog {
+    margin: auto;
+    width: min(120rem, 94vw);
+    max-height: 90vh;
+    border: 0;
+    padding: 3rem;
+    overscroll-behavior: contain;
+    background: var(--page-background);
+}
+.project-dialog::backdrop { background: rgb(0 0 0 / .7); }
+.project-dialog > button { font: 500 max(16px, 2rem)/1.2 'RT Obligat Radiance', sans-serif; }
+.project-dialog .project-grid { margin-top: 3rem; }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
 }

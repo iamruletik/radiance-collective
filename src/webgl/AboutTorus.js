@@ -13,6 +13,11 @@ const CAMERA_DISTANCE = Math.max(5.096, (RADIUS + TUBE) * 1.4136) / .48
 const DESIGN_WIDTH = 1440
 const DESIGN_HEIGHT = 800
 const DESIGN_DIAMETER = 804
+const SECTION_POINTS = 64
+const SECTION_PROFILE = Array.from({ length: SECTION_POINTS }, (_, index) => {
+    let latitude = index / SECTION_POINTS * TURN
+    return { distance: RADIUS + TUBE * Math.cos(latitude), height: TUBE * Math.sin(latitude) }
+})
 const SEGMENTS = 256
 const TARGET_BLEED = 0.75
 
@@ -73,6 +78,8 @@ export default class AboutTorus {
         this.angle = 0
         this.rotation = new Matrix4()
         this.sections = new Map()
+        this.projectedSections = new Map()
+        this.projectedPoint = new Vector3()
     }
 
     setup(angles) {
@@ -131,6 +138,13 @@ export default class AboutTorus {
             let longitude = fraction * TURN
             let section = this.stroke([curve(angle => surface(longitude, angle))], { moving: true, depthTest: false, order: 4 })
             this.sections.set(name, section)
+            this.projectedSections.set(fraction, {
+                outline: SECTION_PROFILE.map(() => ({})),
+                markers: Array.from({ length: 4 }, (_, index) => {
+                    let latitude = this.firstLatitude + index * TURN / 4
+                    return { latitude, cosine: Math.cos(latitude), sine: Math.sin(latitude) }
+                })
+            })
             this.stroke([curve(angle => surface(longitude, angle, RADIUS), Math.round(TURN * RADIUS * 9.68), 384)], { moving: true, dashed: true, duty: .7, order: 4 })
         }
         let material = new NodeMaterial()
@@ -226,18 +240,25 @@ export default class AboutTorus {
 
     projectSection(fraction, bounds) {
         let angle = fraction * TURN + this.angle
-        let project = latitude => {
-            let point = surface(angle, latitude).applyMatrix4(this.projection.value)
-            return { x: (point.x + 1) * bounds.width / 2, y: (1 - point.y) * bounds.height / 2, depth: point.z }
+        let section = this.projectedSections.get(fraction)
+        let cosine = Math.cos(angle), sine = Math.sin(angle)
+        let project = (target, distance, height) => {
+            let point = this.projectedPoint.set(distance * cosine, height, distance * sine).applyMatrix4(this.projection.value)
+            target.x = (point.x + 1) * bounds.width / 2
+            target.y = (1 - point.y) * bounds.height / 2
+            target.depth = point.z
         }
-        let outline = Array.from({ length: 64 }, (_, index) => project(index / 64 * TURN))
-        let horizontal = VIEW_DIRECTION.z * Math.sin(angle) - RADIUS / CAMERA_DISTANCE
-        let markers = Array.from({ length: 4 }, (_, index) => {
-            let latitude = this.firstLatitude + index * TURN / 4
-            let visible = horizontal * Math.cos(latitude) + VIEW_DIRECTION.y * Math.sin(latitude) > TUBE / CAMERA_DISTANCE
-            return { ...project(latitude), visible, latitude }
-        })
-        return { outline, markers, depth: outline[0].depth }
+        for (let index = 0; index < SECTION_POINTS; index++) {
+            let profile = SECTION_PROFILE[index]
+            project(section.outline[index], profile.distance, profile.height)
+        }
+        let horizontal = VIEW_DIRECTION.z * sine - RADIUS / CAMERA_DISTANCE
+        for (let marker of section.markers) {
+            project(marker, RADIUS + TUBE * marker.cosine, TUBE * marker.sine)
+            marker.visible = horizontal * marker.cosine + VIEW_DIRECTION.y * marker.sine > TUBE / CAMERA_DISTANCE
+        }
+        section.depth = section.outline[0].depth
+        return section
     }
 
     projectLabel(fraction, bounds, labelWidth = 0) {
